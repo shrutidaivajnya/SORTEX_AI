@@ -1,0 +1,3718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>SORTEX AI | Smart Waste Segregation</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+
+<!-- AI libraries -->
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1"></script>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f2f7f0;
+    color: #203c2b;
+}
+
+header {
+    background: #174d32;
+    color: white;
+    padding: 22px 8%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.logo { font-size: 25px; font-weight: bold; }
+header span { color: #b9e8bd; }
+nav a { color: white; text-decoration: none; margin-left: 20px; }
+
+.hero { text-align: center; padding: 65px 20px 35px; }
+.hero h1 { font-size: 42px; margin-bottom: 12px; }
+.hero p { color: #607568; line-height: 1.7; }
+
+.main { max-width: 900px; margin: 20px auto; padding: 25px; }
+
+.upload-box {
+    background: white;
+    border: 2px dashed #70a982;
+    border-radius: 18px;
+    padding: 35px 20px;
+    text-align: center;
+}
+
+.upload-box h2 { color: #205c38; }
+input[type="file"] { margin: 20px auto; max-width: 100%; }
+
+button {
+    background: #267447;
+    color: white;
+    border: none;
+    padding: 14px 24px;
+    border-radius: 9px;
+    cursor: pointer;
+    font-size: 15px;
+    margin: 8px;
+}
+
+button:hover { background: #174d32; }
+button:disabled { background: #879b8d; cursor: wait; }
+
+#preview {
+    max-width: 280px;
+    max-height: 280px;
+    object-fit: contain;
+    display: none;
+    margin: 20px auto;
+    border-radius: 12px;
+}
+
+.result {
+    background: white;
+    padding: 25px;
+    border-radius: 16px;
+    margin-top: 25px;
+    display: none;
+    line-height: 1.7;
+}
+
+.result h2 { color: #267447; }
+.status { text-align: center; margin: 15px; color: #50705b; }
+
+.categories {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 15px;
+    margin-top: 25px;
+}
+
+.category { background: white; border-radius: 12px; padding: 20px 10px; text-align: center; }
+.category .emoji { font-size: 32px; }
+
+.about { background: #e1efe2; padding: 40px 20px; text-align: center; margin-top: 50px; }
+footer { background: #174d32; color: white; text-align: center; padding: 20px; margin-top: 35px; }
+
+select, input[type="text"] {
+    padding: 12px;
+    border: 1px solid #8eae96;
+    border-radius: 18px;
+    max-width: 100%;
+    font-family: inherit;
+}
+
+@media(max-width: 600px) {
+    .hero h1 { font-size: 30px; }
+    nav a { margin-left: 8px; font-size: 12px; }
+    header { padding: 18px 5%; }
+}
+
+/* ===== SORTEX AI VISUAL UPGRADE ===== */
+:root {
+    --green: #174d32;
+    --mint: #d8f5df;
+    --yellow: #ffe58a;
+    --coral: #ff9b85;
+    --purple: #ded5ff;
+    --dark: #203c2b;
+}
+
+html { scroll-behavior: smooth; }
+body { background: #f5fbf4; color: var(--dark); font-family: Arial, sans-serif; }
+
+header {
+    background: var(--green);
+    padding: 20px 7%;
+    border-bottom: 4px solid #a9e7b5;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.logo { font-size: 27px; letter-spacing: 1px; }
+nav { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+nav a { padding: 10px 14px; border-radius: 25px; transition: 0.3s; }
+nav a:hover { background: #ffffff25; color: var(--yellow); }
+
+.voice-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #ffffff22;
+    padding: 6px 12px;
+    border-radius: 24px;
+    font-size: 13px;
+    font-weight: 700;
+}
+.voice-pill select {
+    padding: 6px 10px;
+    border-radius: 16px;
+    border: none;
+    background: #fffdf6;
+    color: #174d32;
+    font-weight: 700;
+}
+
+.speakable { cursor: pointer; }
+.speakable:hover { outline: 2px dashed rgba(47, 122, 83, 0.35); outline-offset: 4px; border-radius: 16px; }
+
+.hero {
+    padding: 75px 20px 55px;
+    background:
+        radial-gradient(circle at 10% 20%, #d8f5df 0 8%, transparent 9%),
+        radial-gradient(circle at 90% 70%, #ffe58a 0 7%, transparent 8%),
+        linear-gradient(135deg, #effaf0, #fff9e8);
+    border-radius: 0 0 45px 45px;
+}
+
+.hero h1 { max-width: 750px; margin: 0 auto 18px; font-size: clamp(32px, 5vw, 55px); line-height: 1.15; color: var(--green); }
+.hero p { font-size: 17px; }
+
+.main { max-width: 1100px; padding: 30px 25px; }
+
+.upload-box {
+    background: white;
+    border: 3px dashed #83c99a;
+    border-radius: 28px;
+    padding: 45px 25px;
+    box-shadow: 0 12px 35px #174d3212;
+    transition: 0.3s;
+}
+
+.upload-box:hover { transform: translateY(-4px); border-color: #267447; }
+.upload-box h2 { font-size: 27px; }
+
+button {
+    background: #267447;
+    border-radius: 30px;
+    padding: 15px 27px;
+    font-weight: bold;
+    transition: 0.25s;
+    box-shadow: 0 5px 12px #174d3220;
+}
+
+button:hover:not(:disabled) {
+    background: #174d32;
+    transform: translateY(-3px);
+    box-shadow: 0 8px 17px #174d3230;
+}
+
+button:active { transform: scale(0.97); }
+
+.result { border-radius: 22px; border-left: 6px solid #75bd88; box-shadow: 0 8px 25px #174d3210; }
+.categories { gap: 20px; }
+
+.category {
+    border-radius: 22px;
+    padding: 27px 15px;
+    border: 2px solid transparent;
+    box-shadow: 0 7px 20px #174d3210;
+    transition: 0.3s;
+}
+
+.category:nth-child(1) { background: #e1f6df; }
+.category:nth-child(2) { background: #fff2c9; }
+.category:nth-child(3) { background: #e9e2ff; }
+.category:nth-child(4) { background: #dff3ff; }
+.category:nth-child(5) { background: #ffe5dc; }
+.category:nth-child(6) { background: #e4eeee; }
+
+.category:hover { transform: translateY(-7px) rotate(-1deg); border-color: #8bc99a; }
+.category .emoji { font-size: 42px; margin-bottom: 10px; }
+
+.about { background: linear-gradient(135deg, #dff5e2, #fff2ce); border-radius: 35px 35px 0 0; padding: 55px 25px; }
+.about p { max-width: 700px; margin: 15px auto; line-height: 1.8; }
+footer { background: var(--green); padding: 25px; }
+
+@keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-7px); }
+}
+
+@keyframes popCheer {
+    0% { transform: scale(0.92) rotate(-1deg); }
+    45% { transform: scale(1.06) rotate(1deg); }
+    100% { transform: scale(1) rotate(0); }
+}
+
+@keyframes buzzShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(8px); }
+    60% { transform: translateX(-6px); }
+    80% { transform: translateX(6px); }
+}
+
+@keyframes calmFade {
+    0% { opacity: 0.65; }
+    100% { opacity: 1; }
+}
+
+@keyframes micPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 110, 110, 0.7); }
+    50% { box-shadow: 0 0 0 12px rgba(255, 110, 110, 0); }
+}
+
+.cheer-pop { animation: popCheer 0.5s cubic-bezier(.22,1.35,.36,1); }
+.buzz-shake { animation: buzzShake 0.42s ease; background: #fff0f0 !important; border-color: #f29d9d !important; }
+.calm-fade { animation: calmFade 0.35s ease; }
+.mic-listening { background: linear-gradient(135deg, #e05353, #ff7b7b) !important; animation: micPulse 1.2s infinite; }
+
+.upload-box h2 { animation: float 3s ease-in-out infinite; }
+
+@media (max-width: 600px) {
+    .hero h1 { font-size: 30px; }
+    nav a { margin-left: 8px; font-size: 12px; }
+    header { padding: 18px 5%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+.school-page {
+    display: none;
+    background: linear-gradient(135deg, #fff4c9, #ffe1d8, #e5f5ff);
+    padding: 45px 20px;
+    text-align: center;
+    border-radius: 30px;
+}
+
+.school-hero { padding: 35px 15px; }
+.school-hero h1 { font-family: Georgia, serif; font-size: clamp(30px, 5vw, 48px); color: #a65c35; }
+
+.school-bins {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 20px;
+    margin: 25px auto;
+    max-width: 800px;
+}
+
+.school-bins div {
+    background: white;
+    padding: 25px;
+    border-radius: 22px;
+    font-size: 30px;
+    box-shadow: 0 5px 15px #00000012;
+}
+
+#schoolGame {
+    background: white;
+    padding: 25px;
+    border-radius: 22px;
+    max-width: 700px;
+    margin: 35px auto;
+    box-shadow: 0 8px 24px #00000010;
+}
+
+.school-guide-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px;
+    max-width: 900px;
+    margin: 25px auto;
+    text-align: left;
+}
+
+.school-guide-card, .school-tip-box {
+    background: #ffffff;
+    border: 1px solid #f1dfc5;
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: 0 5px 16px #0000000b;
+}
+
+.school-guide-card h3 { color: #8b5637; margin: 8px 0; }
+.school-guide-card p, .school-tip-box li { line-height: 1.55; color: #526456; }
+.school-guide-icon { font-size: 34px; }
+.school-tip-box { max-width: 900px; margin: 25px auto; text-align: left; }
+.school-tip-box ul { padding-left: 22px; }
+.school-answer-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+#schoolFeedback { min-height: 26px; font-weight: bold; color: #267447; }
+#schoolScore { font-weight: bold; color: #8b5637; }
+
+/* ===== CUTE PASTEL SORTEX THEME ===== */
+:root {
+    --green: #557b62;
+    --dark: #554b50;
+    --pink: #f8dce5;
+    --cream: #fff4d9;
+    --lilac: #eee5fb;
+}
+body {
+    background: linear-gradient(145deg, #fff3e8 0%, #fde8ef 42%, #f5edff 100%);
+    color: #594c54;
+    font-family: 'Baloo 2', 'Trebuchet MS', sans-serif;
+}
+header { background: linear-gradient(100deg, #8a6b83, #718b78); border-bottom: 5px solid #f7d5df; box-shadow: 0 8px 22px #755c7020; }
+.logo { font-family: 'DM Serif Display', Georgia, serif; font-style: italic; font-size: 31px; letter-spacing: 1.2px; }
+.logo span { color: #ffe6a9; }
+nav a { font-weight: 700; }
+.hero {
+    position: relative;
+    overflow: hidden;
+    margin: 18px 3% 0;
+    border-radius: 38px;
+    background: linear-gradient(135deg, #ffe1e9, #fff0c9 55%, #e8f3df);
+    border: 2px solid #fff9f0;
+    box-shadow: 0 14px 35px #9b71851c;
+}
+.hero h1, .world-heading h2, .school-hero h1 { font-family: 'DM Serif Display', Georgia, serif; font-style: italic; }
+.hero h1 { color: #76566e; }
+.hero p { color: #75636b; }
+.hero-sparkles span { position: absolute; font-size: clamp(22px, 4vw, 38px); animation: petalDrift 4s ease-in-out infinite; opacity: .85; }
+.hero-sparkles span:nth-child(1) { top: 14%; left: 8%; }
+.hero-sparkles span:nth-child(2) { top: 22%; right: 9%; animation-delay: .7s; }
+.hero-sparkles span:nth-child(3) { bottom: 15%; left: 16%; animation-delay: 1.2s; }
+.hero-sparkles span:nth-child(4) { bottom: 18%; right: 15%; animation-delay: 1.8s; }
+.hero-sparkles span:nth-child(5) { top: 8%; right: 25%; animation-delay: 2.2s; }
+@keyframes petalDrift { 0%,100% { transform: translateY(0) rotate(-8deg); } 50% { transform: translateY(-13px) rotate(12deg); } }
+.world-section {
+    background: linear-gradient(150deg, #fff8e9, #fce7ef 60%, #eee8fb);
+    border: 2px solid #fff;
+    border-radius: 38px;
+    padding: 35px 22px;
+    box-shadow: 0 12px 30px #8c6b7b18;
+    position: relative;
+    overflow: hidden;
+}
+.world-heading h2 { color: #805c76; }
+.world-card { border: 2px solid #ffffffb8; border-radius: 28px; box-shadow: 0 9px 22px #775d6d1a; }
+.world-card h3 { font-family: 'DM Serif Display', Georgia, serif; font-style: italic; }
+.world-card button, button {
+    background: linear-gradient(135deg, #799a7b, #a17c9a);
+    border: 2px solid #ffffff9c;
+    border-radius: 25px;
+    font-family: 'Baloo 2', sans-serif;
+    font-weight: 800;
+}
+button:hover:not(:disabled) { background: linear-gradient(135deg, #688b70, #8e6a87); }
+.upload-box, .result, #schoolGame { background: #fffaf3; border: 2px solid #fff; box-shadow: 0 12px 28px #886b791b; }
+.upload-box { border-style: dashed; border-color: #d6aabd; }
+.upload-box h2, .result h2 { color: #8a6680; font-family: 'DM Serif Display', Georgia, serif; font-style: italic; }
+.category { border: 2px solid #fff; box-shadow: 0 8px 18px #826d791c; }
+.about { background: linear-gradient(135deg, #f8dfe8, #fff0c9, #e5f0df); }
+footer { background: linear-gradient(100deg, #80667d, #6d896f); }
+.school-page {
+    background: linear-gradient(145deg, #fff0c9, #fbdde8 52%, #e9e1fb);
+    border: 3px solid #fff;
+    box-shadow: 0 14px 35px #85677d1c;
+    position: relative;
+    overflow: hidden;
+}
+.school-page::before, .school-page::after {
+    content: '✿  🌼  ❀  🌷  ✿';
+    display: block;
+    color: #bc8a9f;
+    font-size: 23px;
+    letter-spacing: 12px;
+    opacity: .8;
+    animation: flowerSway 6s ease-in-out infinite;
+}
+@keyframes flowerSway { 0%,100% { transform: translateX(-5px) rotate(-1deg); } 50% { transform: translateX(5px) rotate(1deg); } }
+.bear-family { display: flex; justify-content: center; align-items: flex-end; gap: 5px; min-height: 125px; margin: 0 auto 5px; }
+.bear { display: inline-block; filter: drop-shadow(0 7px 5px #765d6a25); animation: bearBounce 2.4s ease-in-out infinite; }
+.bear-mama { font-size: 76px; animation-delay: .2s; }
+.bear-baby { font-size: 59px; animation-delay: .65s; }
+.bear-papa { font-size: 82px; animation-delay: 1s; }
+@keyframes bearBounce { 0%,100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-10px) rotate(3deg); } }
+.bear-speech {
+    display: table;
+    margin: 8px auto 18px;
+    padding: 9px 19px;
+    border-radius: 22px 22px 22px 5px;
+    background: #fffaf5;
+    color: #86617a;
+    font-weight: 800;
+    box-shadow: 0 5px 14px #765d6a18;
+    cursor: pointer;
+}
+.school-hero h1 { color: #95617b; }
+.school-guide-card, .school-tip-box, .school-bins div { background: #fffaf4; border: 2px solid #fff; box-shadow: 0 8px 18px #886b7918; }
+.school-guide-card { transition: transform .25s ease, box-shadow .25s ease; }
+.school-guide-card:hover { transform: translateY(-6px) rotate(-.5deg); box-shadow: 0 13px 23px #886b7925; }
+.school-bins div { border-radius: 25px; }
+.school-bins div:nth-child(1) { background: #e4f3dc; }
+.school-bins div:nth-child(2) { background: #e2effb; }
+.school-bins div:nth-child(3) { background: #f9e2e8; }
+.school-bins h3 { font-family: 'DM Serif Display', Georgia, serif; font-style: italic; }
+#schoolGame { background: linear-gradient(145deg, #fffaf3, #fff0f5); border: 2px solid #fff; }
+#schoolGame h2 { color: #91647e; font-family: 'DM Serif Display', Georgia, serif; font-style: italic; }
+#schoolFeedback { color: #64866a; }
+@media (max-width: 600px) {
+    .hero { margin: 10px 10px 0; }
+    .hero-sparkles span { font-size: 21px; }
+    .bear-mama { font-size: 60px; }
+    .bear-baby { font-size: 47px; }
+    .bear-papa { font-size: 65px; }
+    .world-section { padding: 25px 13px; }
+}
+.logo { color: inherit; text-decoration: none; display: inline-block; }
+
+/* ===== SORTEX: CATCHY PUFFY GREEN + POP THEME ===== */
+:root {
+    --bg1: #f3fbf2; --bg2: #e1f3e3; --bg3: #f1fae6;
+    --ink: #2f4a3b; --deep: #2f7a53; --accent: #4fa16b; --accent2: #7cc490;
+    --card1: #d9f3e0; --card2: #fff2c6; --card3: #e9e2ff;
+    --card4: #dcf1fb; --card5: #ffe4da; --card6: #e4efe6;
+    --puff: 0 14px 30px #2f6b4a24, inset 0 -8px 16px #ffffff99, inset 0 6px 12px #ffffffaa;
+}
+body, button, select, input { font-family: 'Baloo 2', 'Fredoka', 'Trebuchet MS', sans-serif; }
+.logo, .hero h1, .world-heading h2, .world-card h3,
+.upload-box h2, .result h2, .about h2, .school-hero h1,
+#schoolGame h2, .school-bins h3, .school-guide-card h3 {
+    font-family: 'Fredoka', 'Baloo 2', sans-serif;
+    font-style: normal;
+    font-weight: 600;
+    letter-spacing: .5px;
+}
+.logo { font-size: 30px; font-weight: 700; }
+.hero h1 { font-weight: 700; }
+.eyebrow { font-family: 'Fredoka', sans-serif; letter-spacing: 3px; font-size: 13px; color: var(--accent); font-weight: 600; }
+body { background: linear-gradient(160deg, var(--bg1), var(--bg2) 55%, var(--bg3)); color: var(--ink); min-height: 100vh; }
+.hero-sparkles { display: none; }
+header { background: linear-gradient(100deg, var(--deep), var(--accent)); border-bottom: none; border-radius: 0 0 40px 40px; box-shadow: 0 8px 20px #2f6b4a30; }
+nav a { border-radius: 30px; font-weight: 600; }
+.hero {
+    background:
+        radial-gradient(circle at 12% 25%, #ffe58a99 0 9%, transparent 10%),
+        radial-gradient(circle at 88% 75%, #b9e8bd99 0 8%, transparent 9%),
+        linear-gradient(135deg, #dff5e2, #c9ecd1 60%, #e9f7d9);
+    border: 4px solid #ffffffcc;
+    border-radius: 70px;
+    box-shadow: var(--puff);
+    padding: 85px 40px 70px;
+}
+.hero h1 { color: var(--deep); }
+.hero p { color: var(--ink); opacity: .85; font-size: 18px; }
+.world-section { background: transparent; border: none; box-shadow: none; border-radius: 0; }
+.world-heading { text-align: center; margin-bottom: 26px; }
+.world-heading h2 { color: var(--deep); }
+.world-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 28px; padding: 10px; }
+.world-top { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.world-icon { font-size: 48px; }
+.world-number { font-size: 12px; letter-spacing: 2px; font-weight: 700; opacity: .6; }
+.world-decoration { margin: 10px 0 14px; opacity: .6; letter-spacing: 3px; }
+.world-footer { text-align: center; margin-top: 26px; opacity: .8; }
+
+.world-card, .category, .upload-box, .result, #manualBox,
+#schoolGame, .school-guide-card, .school-tip-box, .school-bins div,
+.env-sensor-card, .env-ask-box {
+    border: 4px solid #ffffffd0 !important;
+    border-radius: 48px !important;
+    box-shadow: var(--puff) !important;
+}
+.world-card { padding: 38px 28px 34px; text-align: center; color: var(--ink); transition: transform .3s ease; }
+.category { padding: 34px 18px; color: var(--ink); border-radius: 44px !important; transition: transform .3s ease; }
+.upload-box { padding: 55px 35px; border-radius: 60px !important; }
+.result, #manualBox { padding: 34px; border-radius: 44px !important; }
+.world-card:hover, .category:hover { transform: translateY(-8px) scale(1.02); }
+.world-home, .category:nth-child(1) { background: var(--card1); }
+.world-school, .category:nth-child(2) { background: var(--card2); }
+.world-office, .category:nth-child(3) { background: var(--card3); }
+.world-hospital, .category:nth-child(4) { background: var(--card4); }
+.world-mall, .category:nth-child(5) { background: var(--card5); }
+.world-other, .category:nth-child(6) { background: var(--card6); }
+.upload-box, .result, #manualBox { background: #fbfffb; }
+.upload-box { border-style: dashed !important; border-color: var(--accent2) !important; }
+
+button {
+    background: linear-gradient(135deg, var(--deep), var(--accent));
+    border: 3px solid #ffffffb0;
+    border-radius: 40px;
+    font-family: 'Fredoka', sans-serif;
+    font-weight: 600;
+    letter-spacing: .4px;
+    box-shadow: 0 6px 14px #2f6b4a30, inset 0 -4px 8px #00000015, inset 0 4px 8px #ffffff40;
+}
+button:hover:not(:disabled) { background: linear-gradient(135deg, var(--accent), var(--accent2)); border-radius: 40px; }
+select { border-radius: 25px; }
+
+.upload-box h2, .result h2 { color: var(--deep); }
+.about { background: linear-gradient(135deg, #d9f3e0, #eaf7d8); color: var(--ink); border-radius: 60px 60px 0 0; }
+footer { background: linear-gradient(100deg, var(--deep), var(--accent)); margin-top: 0; }
+
+@media (max-width: 600px) {
+    .hero { border-radius: 44px; padding: 55px 22px 40px; margin: 10px; }
+    .world-card, .category, .upload-box, .result, #manualBox { border-radius: 36px !important; }
+}
+
+/* ===== ENVIRONMENT PAGES ===== */
+.env-page {
+    display: none;
+    margin: 18px 3% 0;
+    padding: 45px 20px;
+    text-align: center;
+    border: 4px solid #ffffffd0;
+    border-radius: 60px;
+    box-shadow: var(--puff);
+    background: var(--env-bg, #e4f5e8);
+    color: #4a4a4a;
+}
+.env-hero { padding: 20px 10px; }
+.env-icon { font-size: 84px; animation: float 2.4s ease-in-out infinite; }
+.env-speech {
+    display: table;
+    margin: 8px auto 16px;
+    padding: 9px 22px;
+    border-radius: 30px;
+    background: #fffaf5;
+    color: var(--env-ink, #3f8159);
+    font-weight: 800;
+    box-shadow: 0 5px 14px #00000012;
+    cursor: pointer;
+}
+.env-hero h1, .env-page h2 { font-family: 'Fredoka', 'Baloo 2', sans-serif; color: var(--env-ink, #3f8159); }
+.env-hero h1 { font-size: clamp(30px, 5vw, 46px); margin: 6px 0 10px; }
+.env-page .school-guide-card h3 { color: var(--env-ink, #3f8159); }
+.env-page .school-guide-card p, .env-page .school-tip-box li { color: #4f5f55; }
+.env-bins { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px; margin: 25px auto; max-width: 900px; }
+.env-bins > div { padding: 22px 16px; font-size: 30px; border: 4px solid #ffffffd0; border-radius: 40px; box-shadow: var(--puff); color: #4a4a4a; }
+.env-bins h3 { font-family: 'Fredoka', sans-serif; font-size: 20px; margin: 6px 0; }
+.env-bins p { font-size: 14px; margin: 0; line-height: 1.5; }
+
+.env-sensor-card, .env-ask-box {
+    max-width: 760px;
+    margin: 28px auto;
+    padding: 28px;
+    background: #fffdf8;
+    text-align: left;
+}
+.env-sensor-card { text-align: center; }
+.env-sensor-output, .env-ask-output {
+    margin-top: 16px;
+    padding: 16px 20px;
+    border-radius: 24px;
+    background: linear-gradient(135deg, #f3fbf4, #fffdf4);
+    border: 2px solid #cbe6d3;
+    text-align: left;
+    line-height: 1.65;
+    transition: background 0.3s ease, border-color 0.3s ease;
+}
+.env-ask-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 12px; }
+.env-ask-row input { flex: 1 1 260px; }
+
+.typo-note {
+    display: inline-block;
+    margin-bottom: 6px;
+    padding: 4px 14px;
+    border-radius: 16px;
+    background: #ffe58a;
+    color: #4a3709;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.bin-badge {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 14px;
+    background: #d9f3e0;
+    color: #1f5c3a;
+    font-weight: 800;
+}
+
+@media (max-width: 600px) {
+    .env-page { margin: 10px; padding: 30px 14px; border-radius: 40px; }
+}
+
+
+/* ===== SORTEX AI: COMPLETE SITE DARK + HIGH-CONTRAST THEMES ===== */
+body.site-dark-mode{
+  --ink:#edf4f7; --deep:#f2f7fa; --green:#9ed8b4;
+  --card1:#263d35; --card2:#3b3448; --card3:#293b50;
+  --card4:#49363a; --card5:#3e3b2d; --card6:#293f43;
+  background:#111820!important;color:#edf4f7!important;color-scheme:dark;
+}
+body.site-dark-mode #home,body.site-dark-mode .main,body.site-dark-mode #categories,
+body.site-dark-mode #about,body.site-dark-mode #environments,body.site-dark-mode #schoolExperience,
+body.site-dark-mode #envExperience,body.site-dark-mode .world-section,body.site-dark-mode .world-footer{
+  background:#111820!important;color:#edf4f7!important;
+}
+body.site-dark-mode .world-card,body.site-dark-mode .category,
+body.site-dark-mode .upload-box,body.site-dark-mode .result,body.site-dark-mode #manualBox,
+body.site-dark-mode .school-hero,body.site-dark-mode .school-content,
+body.site-dark-mode .school-guide-card,body.site-dark-mode .school-tip-box,
+body.site-dark-mode .school-bins>div,body.site-dark-mode #ecoDragGame,
+body.site-dark-mode .eco-drag-item,body.site-dark-mode .eco-drop-bin,
+body.site-dark-mode #schoolGame,body.site-dark-mode .env-page,
+body.site-dark-mode .env-sensor-card,body.site-dark-mode .env-ask-box,
+body.site-dark-mode .env-bins>div,body.site-dark-mode .env-speech,
+body.site-dark-mode .env-sensor-output,body.site-dark-mode .env-ask-output{
+  background:#202e39!important;color:#edf4f7!important;border-color:#78909f!important;
+}
+body.site-dark-mode .world-home{background:linear-gradient(145deg,#203e32,#294b3c)!important}
+body.site-dark-mode .world-school{background:linear-gradient(145deg,#3a304d,#493b5e)!important}
+body.site-dark-mode .world-office{background:linear-gradient(145deg,#263b55,#304b68)!important}
+body.site-dark-mode .world-hospital{background:linear-gradient(145deg,#4a3039,#593c45)!important}
+body.site-dark-mode .world-mall{background:linear-gradient(145deg,#45402b,#554d32)!important}
+body.site-dark-mode .world-other{background:linear-gradient(145deg,#244348,#2d5559)!important}
+body.site-dark-mode .world-card h3,body.site-dark-mode .world-card p,
+body.site-dark-mode .world-number,body.site-dark-mode .world-decoration,
+body.site-dark-mode .world-heading h2,body.site-dark-mode .world-heading p,
+body.site-dark-mode .hero h1,body.site-dark-mode .hero p,
+body.site-dark-mode #categories h2,body.site-dark-mode .about h2,body.site-dark-mode .about p,
+body.site-dark-mode .env-page h1,body.site-dark-mode .env-page h2,body.site-dark-mode .env-page h3,
+body.site-dark-mode .env-page h4,body.site-dark-mode .env-page p,body.site-dark-mode .env-page li,
+body.site-dark-mode .school-page h1,body.site-dark-mode .school-page h2,body.site-dark-mode .school-page h3,
+body.site-dark-mode .school-page p,body.site-dark-mode .school-page li,
+body.site-dark-mode .school-guide-card *,body.site-dark-mode .school-tip-box *,
+body.site-dark-mode .env-sensor-card *,body.site-dark-mode .env-ask-box *,
+body.site-dark-mode .env-bins *,body.site-dark-mode .world-card *,body.site-dark-mode .category *,
+body.site-dark-mode .upload-box *,body.site-dark-mode .result *,body.site-dark-mode #manualBox *{
+  color:#edf4f7!important;
+}
+body.site-dark-mode .world-card .world-number,body.site-dark-mode .world-card .world-decoration{opacity:.9}
+body.site-dark-mode .typo-note{background:#554719!important;color:#fff1a8!important}
+body.site-dark-mode .bin-badge{background:#234c37!important;color:#c9f5d7!important}
+body.site-dark-mode input,body.site-dark-mode select,body.site-dark-mode textarea,
+body.site-dark-mode option{background:#15232d!important;color:#fff!important;border:1px solid #a9bdc9!important}
+body.site-dark-mode button{background:#315b48!important;color:#fff!important;border:1px solid #a8c9b3!important}
+body.site-dark-mode a{color:#a9ddff!important}
+body.site-dark-mode #siteAccessibilityToolbar{background:#17232d!important;color:#fff!important;border-color:#8da5b5!important}
+body.site-dark-mode #siteAccessibilityToolbar button{background:#293b49!important;color:#fff!important;border-color:#c3d3df!important}
+
+/* High contrast can be enabled with dark mode; it deliberately takes priority. */
+body.site-high-contrast{--ink:#fff;--deep:#fff;background:#000!important;color:#fff!important;color-scheme:dark}
+body.site-high-contrast header,body.site-high-contrast footer,body.site-high-contrast #home,
+body.site-high-contrast .main,body.site-high-contrast #categories,body.site-high-contrast #about,
+body.site-high-contrast #environments,body.site-high-contrast #schoolExperience,
+body.site-high-contrast #envExperience,body.site-high-contrast .world-section,
+body.site-high-contrast .world-card,body.site-high-contrast .category,
+body.site-high-contrast .upload-box,body.site-high-contrast .result,body.site-high-contrast #manualBox,
+body.site-high-contrast .school-hero,body.site-high-contrast .school-content,
+body.site-high-contrast .school-guide-card,body.site-high-contrast .school-tip-box,
+body.site-high-contrast .school-bins>div,body.site-high-contrast #ecoDragGame,
+body.site-high-contrast .eco-drag-item,body.site-high-contrast .eco-drop-bin,
+body.site-high-contrast #schoolGame,body.site-high-contrast .env-page,
+body.site-high-contrast .env-sensor-card,body.site-high-contrast .env-ask-box,
+body.site-high-contrast .env-bins>div,body.site-high-contrast .env-speech,
+body.site-high-contrast .env-sensor-output,body.site-high-contrast .env-ask-output,
+body.site-high-contrast #siteAccessibilityToolbar{
+  background:#000!important;color:#fff!important;border:2px solid #ffeb00!important;box-shadow:none!important;
+}
+body.site-high-contrast *{text-shadow:none!important}
+body.site-high-contrast h1,body.site-high-contrast h2,body.site-high-contrast h3,
+body.site-high-contrast h4,body.site-high-contrast p,body.site-high-contrast span,
+body.site-high-contrast label,body.site-high-contrast li,body.site-high-contrast small,
+body.site-high-contrast strong,body.site-high-contrast a,body.site-high-contrast div,
+body.site-high-contrast article,body.site-high-contrast section{color:#fff!important}
+body.site-high-contrast button,body.site-high-contrast input,body.site-high-contrast select,
+body.site-high-contrast textarea,body.site-high-contrast option{
+  background:#000!important;color:#ffeb00!important;border:3px solid #ffeb00!important;
+}
+body.site-high-contrast .world-card,body.site-high-contrast .category,
+body.site-high-contrast .school-guide-card,body.site-high-contrast .env-bins>div{border:3px solid #ffeb00!important}
+body.site-high-contrast a:focus-visible,body.site-high-contrast button:focus-visible,
+body.site-high-contrast input:focus-visible,body.site-high-contrast select:focus-visible,
+body.site-high-contrast textarea:focus-visible{outline:4px solid #00ffff!important;outline-offset:3px}
+
+</style>
+<style id="sortex-catchy-main-theme">
+:root {
+    --sx-forest: #0f3d28;
+    --sx-emerald: #1f7a4c;
+    --sx-mint: #38b273;
+    --sx-lime: #c9f27a;
+    --sx-sun: #ffd166;
+    --sx-ink: #132a1e;
+    --sx-muted: #4b6858;
+    --sx-surface: rgba(255, 255, 255, 0.92);
+}
+
+body {
+    background:
+        radial-gradient(circle at 12% 8%, rgba(201, 242, 122, 0.35), transparent 34%),
+        radial-gradient(circle at 88% 14%, rgba(56, 178, 115, 0.22), transparent 38%),
+        linear-gradient(180deg, #f4fbf6 0%, #e7f5ec 52%, #f7fbf4 100%) !important;
+    color: var(--sx-ink) !important;
+}
+
+header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(15, 61, 40, 0.92) !important;
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.16) !important;
+    border-radius: 0 0 26px 26px !important;
+    box-shadow: 0 12px 30px rgba(15, 61, 40, 0.18) !important;
+}
+
+nav a {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+nav a:hover {
+    background: var(--sx-lime) !important;
+    color: var(--sx-forest) !important;
+}
+
+.hero {
+    position: relative;
+    margin: 22px auto 12px !important;
+    max-width: 1120px;
+    padding: 84px 28px 72px !important;
+    border-radius: 44px !important;
+    background:
+        radial-gradient(circle at 82% 20%, rgba(255, 209, 102, 0.45), transparent 28%),
+        linear-gradient(135deg, #0f3d28 0%, #1b6b43 58%, #2fa366 100%) !important;
+    border: 2px solid rgba(255, 255, 255, 0.35) !important;
+    box-shadow: 0 24px 60px rgba(15, 61, 40, 0.22) !important;
+    overflow: hidden;
+}
+
+.hero::before {
+    content: "✦ AI-POWERED SEGREGATION";
+    display: inline-block;
+    padding: 7px 16px;
+    margin-bottom: 18px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1.8px;
+    color: var(--sx-forest);
+    background: var(--sx-lime);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+}
+
+.hero h1 {
+    color: #ffffff !important;
+    text-shadow: 0 6px 24px rgba(0, 0, 0, 0.22);
+}
+
+.hero p {
+    color: rgba(242, 255, 246, 0.92) !important;
+    max-width: 680px;
+    margin: 0 auto;
+    opacity: 1 !important;
+}
+
+.world-heading .eyebrow {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: #dff6e7;
+    color: var(--sx-emerald) !important;
+    border: 1px solid rgba(31, 122, 76, 0.2);
+}
+
+.world-card {
+    position: relative;
+    overflow: hidden;
+    background: var(--sx-surface) !important;
+    border: 1px solid rgba(31, 122, 76, 0.16) !important;
+    border-radius: 30px !important;
+    box-shadow: 0 14px 32px rgba(15, 61, 40, 0.08) !important;
+}
+
+.world-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 6px;
+    background: linear-gradient(90deg, var(--sx-emerald), var(--sx-lime));
+}
+
+.world-card:hover {
+    transform: translateY(-10px) !important;
+    box-shadow: 0 24px 44px rgba(15, 61, 40, 0.16) !important;
+}
+
+.upload-box,
+.result,
+#manualBox {
+    background: var(--sx-surface) !important;
+    border: 2px dashed rgba(31, 122, 76, 0.35) !important;
+    border-radius: 34px !important;
+    box-shadow: 0 16px 38px rgba(15, 61, 40, 0.08) !important;
+}
+
+.result,
+#manualBox {
+    border-style: solid !important;
+    border-left: 7px solid var(--sx-emerald) !important;
+}
+
+button {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, var(--sx-forest), var(--sx-emerald)) !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+    border-radius: 999px !important;
+    box-shadow: 0 10px 22px rgba(15, 61, 40, 0.22) !important;
+}
+
+button:hover:not(:disabled) {
+    background: linear-gradient(135deg, var(--sx-emerald), var(--sx-mint)) !important;
+    transform: translateY(-2px) scale(1.02) !important;
+}
+
+.category {
+    background: #ffffff !important;
+    border: 1px solid rgba(31, 122, 76, 0.14) !important;
+    border-radius: 26px !important;
+    box-shadow: 0 10px 24px rgba(15, 61, 40, 0.07) !important;
+}
+
+.about {
+    background: linear-gradient(135deg, #d8f3e3 0%, #eef9d8 100%) !important;
+    border-radius: 44px 44px 0 0 !important;
+}
+
+footer {
+    background: linear-gradient(90deg, var(--sx-forest), var(--sx-emerald)) !important;
+}
+</style>
+<style id="sortex-pro-cozy-theme">
+:root {
+    --pro-pine: #143d2b;
+    --pro-sage: #2e6f52;
+    --pro-moss: #6fa386;
+    --pro-linen: #f7f4ec;
+    --pro-cream: #fffdf8;
+    --pro-sand: #efe7d6;
+    --pro-amber: #d99b43;
+    --pro-clay: #c86d51;
+    --pro-ink: #1b2f25;
+    --pro-muted: #52695d;
+    --pro-soft-shadow: 0 18px 40px -16px rgba(20, 61, 43, 0.16), 0 4px 12px rgba(20, 61, 43, 0.06);
+}
+
+body {
+    background:
+        radial-gradient(circle at 10% 6%, rgba(111, 163, 134, 0.18), transparent 36%),
+        radial-gradient(circle at 92% 14%, rgba(217, 155, 67, 0.14), transparent 34%),
+        linear-gradient(180deg, var(--pro-linen) 0%, #eef5ef 58%, var(--pro-linen) 100%) !important;
+    color: var(--pro-ink) !important;
+    overflow-x: hidden;
+}
+
+.toy-parade-track {
+    display: none !important;
+}
+
+/* Clean, grounded top bar */
+header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(20, 61, 43, 0.94) !important;
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-radius: 0 0 24px 24px !important;
+    box-shadow: 0 10px 26px rgba(20, 61, 43, 0.14) !important;
+}
+
+nav a {
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+nav a:hover {
+    background: var(--pro-sand) !important;
+    color: var(--pro-pine) !important;
+}
+
+/* Hero: editorial botanical warmth */
+.hero {
+    position: relative;
+    margin: 24px auto 14px !important;
+    max-width: 1120px;
+    padding: 76px 32px 68px !important;
+    border-radius: 40px !important;
+    background:
+        radial-gradient(circle at 86% 22%, rgba(217, 155, 67, 0.24), transparent 32%),
+        linear-gradient(135deg, #143d2b 0%, #235941 62%, #357557 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.24) !important;
+    box-shadow: var(--pro-soft-shadow) !important;
+}
+
+.hero h1 {
+    color: #fbfaf5 !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.01em;
+}
+
+.hero p {
+    color: rgba(245, 247, 242, 0.88) !important;
+    max-width: 680px;
+    margin: 0 auto;
+    opacity: 1 !important;
+}
+
+/* Fluffy, cushioned surfaces without toy stickers */
+.world-card,
+.upload-box,
+.result,
+#manualBox,
+.category,
+.env-sensor-card,
+.env-ask-box {
+    background: var(--pro-cream) !important;
+    border: 1px solid rgba(46, 111, 82, 0.14) !important;
+    border-radius: 32px !important;
+    box-shadow: var(--pro-soft-shadow) !important;
+}
+
+.world-card::after,
+.upload-box::before,
+.upload-box::after {
+    content: none !important;
+}
+
+.world-card {
+    position: relative;
+    overflow: hidden;
+}
+
+.world-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 5px;
+    background: linear-gradient(90deg, var(--pro-sage), var(--pro-amber));
+    opacity: 0.85;
+}
+
+.world-card:hover,
+.category:hover {
+    transform: translateY(-6px) !important;
+    border-color: rgba(46, 111, 82, 0.32) !important;
+}
+
+/* Subtle contrasting accents per world */
+.world-home { background: linear-gradient(180deg, #f3faf5 0%, var(--pro-cream) 100%) !important; }
+.world-school { background: linear-gradient(180deg, #fdf7e9 0%, var(--pro-cream) 100%) !important; }
+.world-office { background: linear-gradient(180deg, #f2f5fa 0%, var(--pro-cream) 100%) !important; }
+.world-hospital { background: linear-gradient(180deg, #eef7f7 0%, var(--pro-cream) 100%) !important; }
+.world-mall { background: linear-gradient(180deg, #fcf2ec 0%, var(--pro-cream) 100%) !important; }
+.world-other { background: linear-gradient(180deg, #f4f7ec 0%, var(--pro-cream) 100%) !important; }
+
+.upload-box {
+    border: 2px dashed rgba(46, 111, 82, 0.32) !important;
+}
+
+button {
+    background: linear-gradient(135deg, var(--pro-pine) 0%, var(--pro-sage) 100%) !important;
+    color: #fbfaf5 !important;
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    border-radius: 999px !important;
+    box-shadow: 0 10px 22px -10px rgba(20, 61, 43, 0.45) !important;
+}
+
+button:hover:not(:disabled) {
+    background: linear-gradient(135deg, var(--pro-sage) 0%, var(--pro-clay) 160%) !important;
+    transform: translateY(-2px) !important;
+}
+
+/* Eco Academy stays warm & cohesive, minus heavy toy borders */
+#schoolExperience .school-guide-card,
+#schoolExperience .school-tip-box,
+#schoolExperience .school-bins > div,
+#schoolExperience #schoolGame {
+    background: var(--pro-cream) !important;
+    border: 1px solid rgba(46, 111, 82, 0.16) !important;
+    border-radius: 30px !important;
+    box-shadow: var(--pro-soft-shadow) !important;
+}
+
+#schoolExperience .school-guide-card::after,
+#schoolExperience #schoolGame::before,
+#schoolExperience #schoolGame::after,
+#schoolExperience .env-ask-box::before,
+#schoolExperience .env-sensor-card::after {
+    content: none !important;
+}
+
+.about {
+    background: linear-gradient(135deg, var(--pro-sand) 0%, #e5f0e7 100%) !important;
+    border-top: 1px solid rgba(46, 111, 82, 0.14);
+    border-radius: 44px 44px 0 0 !important;
+}
+
+footer {
+    background: var(--pro-pine) !important;
+}
+</style>
+
+<style id="sortex-organic-shapes">
+
+/* Organic, soft card shapes */
+.category,
+.world-card,
+.school-guide-card,
+.env-sensor-card {
+    border-radius: 38px 22px 38px 22px !important;
+    position: relative;
+    overflow: hidden;
+    padding: 24px !important;
+    border: 2px solid rgba(255,255,255,0.8) !important;
+}
+
+/* Soft decorative circle */
+.category::before,
+.world-card::before,
+.school-guide-card::before,
+.env-sensor-card::before {
+    content: "";
+    position: absolute;
+    width: 95px;
+    height: 95px;
+    top: -38px;
+    right: -30px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.28);
+    pointer-events: none;
+}
+
+/* Slightly different shapes for variety */
+.category:nth-child(even),
+.world-card:nth-child(even) {
+    border-radius: 24px 42px 24px 42px !important;
+}
+
+.category:nth-child(3n),
+.world-card:nth-child(3n) {
+    border-radius: 32px 32px 18px 42px !important;
+}
+
+/* Smooth hover */
+.category:hover,
+.world-card:hover,
+.school-guide-card:hover,
+.env-sensor-card:hover {
+    border-radius: 28px !important;
+    transform: translateY(-7px) rotate(-0.5deg) !important;
+}
+
+/* Keep text above decoration */
+.category *,
+.world-card *,
+.school-guide-card *,
+.env-sensor-card * {
+    position: relative;
+    z-index: 1;
+}
+
+</style>
+
+<style id="eco-academy-playground">
+
+/* =================================
+   ECO ACADEMY - PLAYGROUND THEME
+   Only affects Eco Academy
+================================= */
+
+#schoolExperience {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: 45px 22px;
+    border: 5px solid white;
+    border-radius: 48px;
+    background:
+        radial-gradient(circle at 8% 15%, #ffd9e8 0 8%, transparent 8.5%),
+        radial-gradient(circle at 90% 12%, #d9eaff 0 9%, transparent 9.5%),
+        radial-gradient(circle at 80% 85%, #fff0b9 0 10%, transparent 10.5%),
+        radial-gradient(circle at 12% 80%, #d8f4d7 0 9%, transparent 9.5%),
+        linear-gradient(135deg, #fff1d9, #ffe5f0, #e8e3ff, #ddf4ff) !important;
+    background-size: 150% 150%;
+    animation: ecoBackground 14s ease-in-out infinite alternate;
+}
+
+@keyframes ecoBackground {
+    from { background-position: 0% 0%; }
+    to { background-position: 100% 100%; }
+}
+
+/* Floating playground decorations */
+#schoolExperience::before {
+    content: "🌈  ⭐  ☁️  🌼  ✨  🦋  ⭐  ☁️";
+    position: absolute;
+    top: 12px;
+    left: 0;
+    width: 100%;
+    text-align: center;
+    font-size: 24px;
+    letter-spacing: 15px;
+    opacity: .8;
+    pointer-events: none;
+    animation: ecoDrift 12s linear infinite;
+}
+
+#schoolExperience::after {
+    content: "🫧  ✨  🌸  🫧  ⭐  🌷";
+    position: absolute;
+    bottom: 12px;
+    right: 0;
+    font-size: 23px;
+    letter-spacing: 13px;
+    pointer-events: none;
+    animation: ecoDrift 10s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes ecoDrift {
+    0% { transform: translateX(-15px) rotate(-2deg); }
+    50% { transform: translateX(15px) rotate(2deg); }
+    100% { transform: translateX(-15px) rotate(-2deg); }
+}
+
+/* Keep actual content above decorations */
+#schoolExperience > * {
+    position: relative;
+    z-index: 1;
+}
+
+/* Welcome area */
+#schoolExperience .school-hero {
+    background: linear-gradient(145deg, #fffaf0, #ffe2ed, #e4edff);
+    border: 4px solid white;
+    border-radius: 55px 35px 55px 35px;
+    padding: 35px 20px;
+    margin-bottom: 35px;
+    box-shadow: 0 15px 30px #987b9b25,
+                inset 0 4px 10px #ffffff;
+}
+
+#schoolExperience .school-hero h1 {
+    color: #a45e86 !important;
+    font-size: clamp(34px, 5vw, 52px);
+    text-shadow: 2px 3px 0 white;
+}
+
+#schoolExperience .school-hero h2 {
+    color: #54866c;
+    font-size: 24px;
+}
+
+/* Bouncy bear family */
+#schoolExperience .bear {
+    display: inline-block;
+    filter: drop-shadow(0 7px 5px #80617b25);
+    animation: ecoBearBounce 2s ease-in-out infinite;
+}
+
+#schoolExperience .bear:nth-child(2) {
+    animation-delay: .4s;
+}
+
+#schoolExperience .bear:nth-child(3) {
+    animation-delay: .8s;
+}
+
+@keyframes ecoBearBounce {
+    0%, 100% { transform: translateY(0) rotate(-4deg); }
+    50% { transform: translateY(-13px) rotate(4deg); }
+}
+
+/* Puffy speech bubble */
+#schoolExperience .bear-speech {
+    background: white;
+    border: 3px solid #f5c9dc;
+    border-radius: 25px;
+    padding: 12px 22px;
+    box-shadow: 0 7px 16px #a47a9225;
+}
+
+/* Playful headings */
+#schoolExperience .school-content > h2 {
+    display: table;
+    margin: 38px auto 12px;
+    padding: 12px 25px;
+    color: #805b91;
+    background: #fffaf5;
+    border: 3px solid white;
+    border-radius: 25px 35px 25px 35px;
+    box-shadow: 0 7px 15px #947a9c20;
+    transform: rotate(-1deg);
+}
+
+#schoolExperience .school-content > p {
+    color: #65596c;
+    font-size: 16px;
+    line-height: 1.7;
+}
+
+/* Soft squishy guide cards */
+#schoolExperience .school-guide-card {
+    border: 4px solid white !important;
+    border-radius: 35px 25px 38px 25px !important;
+    padding: 24px !important;
+    box-shadow: 0 12px 22px #947a9c20,
+                inset 0 4px 9px #ffffff !important;
+    transition: transform .3s ease, box-shadow .3s ease;
+}
+
+#schoolExperience .school-guide-card:nth-child(4n+1) {
+    background: linear-gradient(145deg, #dff5df, #c8ebd5) !important;
+}
+
+#schoolExperience .school-guide-card:nth-child(4n+2) {
+    background: linear-gradient(145deg, #ffe3ed, #f9d5e5) !important;
+}
+
+#schoolExperience .school-guide-card:nth-child(4n+3) {
+    background: linear-gradient(145deg, #e9e0ff, #dcd5fa) !important;
+}
+
+#schoolExperience .school-guide-card:nth-child(4n) {
+    background: linear-gradient(145deg, #fff1c9, #ffe5ae) !important;
+}
+
+#schoolExperience .school-guide-card:hover {
+    transform: translateY(-9px) rotate(1deg) scale(1.02);
+    box-shadow: 0 17px 27px #947a9c30 !important;
+}
+
+#schoolExperience .school-guide-icon {
+    font-size: 43px;
+    display: inline-block;
+    animation: ecoIconFloat 3s ease-in-out infinite;
+}
+
+@keyframes ecoIconFloat {
+    0%, 100% { transform: translateY(0) rotate(-5deg); }
+    50% { transform: translateY(-7px) rotate(5deg); }
+}
+
+#schoolExperience .school-guide-card h3 {
+    color: #795b83 !important;
+}
+
+/* =================================
+   KNOW YOUR WASTE BINS
+================================= */
+
+#schoolExperience .school-bins {
+    gap: 23px;
+    margin-top: 25px;
+}
+
+#schoolExperience .school-bins > div {
+    position: relative;
+    overflow: hidden;
+    min-height: 190px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    border: 5px solid white !important;
+    border-radius: 42px 28px 42px 28px !important;
+    padding: 28px 18px !important;
+    box-shadow: 0 13px 23px #927d9625,
+                inset 0 5px 10px #ffffffaa !important;
+    transition: transform .3s ease;
+    animation: ecoBinFloat 3s ease-in-out infinite;
+}
+
+#schoolExperience .school-bins > div:nth-child(2) {
+    animation-delay: .5s;
+}
+
+#schoolExperience .school-bins > div:nth-child(3) {
+    animation-delay: 1s;
+}
+
+#schoolExperience .school-bins > div:hover {
+    transform: translateY(-10px) rotate(-2deg) scale(1.04);
+}
+
+@keyframes ecoBinFloat {
+    0%, 100% { translate: 0 0; }
+    50% { translate: 0 -6px; }
+}
+
+#schoolExperience .school-bins > div:nth-child(1) {
+    background: linear-gradient(145deg, #d8f5d9, #bde9c9) !important;
+}
+
+#schoolExperience .school-bins > div:nth-child(2) {
+    background: linear-gradient(145deg, #d9edff, #bddcff) !important;
+}
+
+#schoolExperience .school-bins > div:nth-child(3) {
+    background: linear-gradient(145deg, #ffe0e9, #ffcbd9) !important;
+}
+
+#schoolExperience .school-bins h3 {
+    color: #604c70 !important;
+    font-size: 23px;
+}
+
+/* Game area */
+#schoolExperience #schoolGame {
+    background: linear-gradient(145deg, #fff8d9, #ffe2ef, #e8e2ff) !important;
+    border: 5px solid white !important;
+    border-radius: 45px !important;
+    padding: 30px 22px;
+    box-shadow: 0 15px 30px #947a9c25 !important;
+}
+
+#schoolExperience #schoolGame h2 {
+    color: #92618d !important;
+}
+
+#schoolExperience .school-answer-buttons button {
+    background: linear-gradient(145deg, #a98acb, #d38aaf) !important;
+    border: 3px solid white !important;
+    border-radius: 25px !important;
+    box-shadow: 0 6px 12px #987b9b25 !important;
+}
+
+#schoolExperience .school-answer-buttons button:hover {
+    transform: translateY(-4px) scale(1.04);
+}
+
+/* SORTEX Buddy */
+#schoolExperience .env-ask-box,
+#schoolExperience .school-tip-box {
+    background: linear-gradient(145deg, #fff8e9, #ffe8f1) !important;
+    border: 4px solid white !important;
+    border-radius: 38px !important;
+    box-shadow: 0 12px 25px #947a9c20 !important;
+}
+
+/* Buttons */
+#schoolExperience .school-hero button,
+#schoolExperience .env-ask-box button,
+#schoolExperience #schoolGame > button {
+    border: 3px solid white !important;
+    border-radius: 25px !important;
+    box-shadow: 0 7px 14px #947a9c30 !important;
+    transition: transform .25s ease;
+}
+
+#schoolExperience button:hover {
+    transform: translateY(-4px) scale(1.04) !important;
+}
+
+/* Mobile adjustments */
+@media (max-width: 600px) {
+    #schoolExperience {
+        padding: 28px 12px;
+        border-radius: 32px;
+    }
+
+    #schoolExperience .school-hero {
+        border-radius: 35px;
+        padding: 28px 12px;
+    }
+
+    #schoolExperience .school-bins > div {
+        min-height: 160px;
+    }
+
+    #schoolExperience::before {
+        letter-spacing: 5px;
+        font-size: 18px;
+    }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+    #schoolExperience,
+    #schoolExperience * {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+</style>
+
+<style>
+/* ECO ACADEMY DRAG AND DROP GAME */
+
+#ecoDragGame {
+    margin: 45px 0;
+    padding: 30px 20px;
+    border-radius: 35px;
+    background: linear-gradient(135deg, #fff4dc, #e9f7ed, #e8f1ff);
+    text-align: center;
+    overflow: hidden;
+}
+
+#ecoDragGame h2 {
+    color: #245b42;
+    font-size: 28px;
+}
+
+#ecoDragGame p {
+    color: #536b5c;
+}
+
+.eco-drag-items {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 15px;
+    margin: 28px 0;
+}
+
+.eco-drag-item {
+    width: 115px;
+    min-height: 105px;
+    padding: 15px 8px;
+    border-radius: 25px;
+    background: #fff;
+    box-shadow: 0 8px 18px rgba(50, 80, 60, 0.12);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    font-size: 35px;
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+    transition: box-shadow 0.2s;
+    position: relative;
+    z-index: 1;
+}
+
+.eco-drag-item span {
+    font-size: 13px;
+    font-weight: 700;
+    color: #365744;
+}
+
+.eco-drag-item.dragging {
+    cursor: grabbing;
+    z-index: 9999;
+    box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+    scale: 1.08;
+}
+
+.eco-drop-heading {
+    margin: 30px 0 20px;
+    color: #315d43;
+}
+
+.eco-drop-bins {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+}
+
+.eco-drop-bin {
+    min-height: 155px;
+    padding: 18px 10px;
+    border-radius: 28px;
+    background: rgba(255,255,255,0.8);
+    border: 3px dashed #b7cdbd;
+    font-size: 32px;
+    transition: 0.2s ease;
+}
+
+.eco-drop-bin h3 {
+    font-size: 16px;
+    color: #315d43;
+}
+
+.eco-drop-bin.drag-over {
+    background: #d9f4df;
+    border-color: #31965b;
+    transform: scale(1.04);
+}
+
+.eco-dropped-items {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+.eco-dropped-items .eco-drag-item {
+    width: 65px;
+    min-height: 65px;
+    padding: 6px;
+    font-size: 23px;
+    cursor: default;
+    touch-action: auto;
+}
+
+.eco-dropped-items .eco-drag-item span {
+    font-size: 9px;
+}
+
+#ecoDragFeedback {
+    margin: 25px 0 15px;
+    color: #286344;
+    font-size: 17px;
+}
+
+#ecoDragGame button {
+    padding: 12px 25px;
+    border-radius: 30px;
+    cursor: pointer;
+}
+
+@media (max-width: 480px) {
+    .eco-drag-item {
+        width: 95px;
+        min-height: 95px;
+    }
+
+    .eco-drop-bin {
+        min-height: 140px;
+    }
+}
+
+</style>
+
+
+<style>
+/* SITE-WIDE ACCESSIBILITY: applies to every section and page */
+#siteAccessibilityToolbar{position:sticky;top:0;z-index:9999;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:9px;padding:10px 14px;background:#f5fff6;color:#173d29;border-bottom:2px solid #8eb69a;font:600 14px Arial,sans-serif}
+#siteAccessibilityToolbar .access-title{font-weight:800;margin:0 6px}
+#siteAccessibilityToolbar button{background:#fff;color:#173d29;border:2px solid #315b40;border-radius:12px;padding:9px 13px;min-height:40px;cursor:pointer;font-weight:750}
+#siteAccessibilityToolbar button:focus-visible{outline:4px solid #e19b00;outline-offset:3px}
+#siteZoomLevel{min-width:48px;text-align:center;font-weight:800}
+body.site-dark-mode{background:#111820!important;color:#edf3f7!important;color-scheme:dark}
+body.site-dark-mode header,body.site-dark-mode footer{background:#101f2a!important;color:#f5f8fa!important}
+body.site-dark-mode nav a,body.site-dark-mode header a{color:#f5f8fa!important}
+body.site-dark-mode .hero,body.site-dark-mode .main,body.site-dark-mode .about,body.site-dark-mode .result,body.site-dark-mode .upload-box,body.site-dark-mode .category,body.site-dark-mode .school-hero,body.site-dark-mode .school-content,body.site-dark-mode #ecoDragGame,body.site-dark-mode .env-ask-box,body.site-dark-mode #schoolGame,body.site-dark-mode .school-guide-card,body.site-dark-mode .school-bins>div{background:#202b35!important;color:#edf3f7!important;border-color:#526675!important}
+body.site-dark-mode h1,body.site-dark-mode h2,body.site-dark-mode h3,body.site-dark-mode h4,body.site-dark-mode p,body.site-dark-mode label,body.site-dark-mode span,body.site-dark-mode li,body.site-dark-mode small,body.site-dark-mode strong,body.site-dark-mode .status{color:#edf3f7!important}
+body.site-dark-mode input,body.site-dark-mode select,body.site-dark-mode textarea{background:#17232d!important;color:#fff!important;border:1px solid #9aafbd!important}
+body.site-dark-mode button{background:#315b48!important;color:#fff!important;border:1px solid #a8c9b3!important}
+body.site-dark-mode #siteAccessibilityToolbar{background:#17232d!important;color:#fff!important;border-color:#8da5b5!important}
+body.site-dark-mode #siteAccessibilityToolbar button{background:#293b49!important;color:#fff!important;border-color:#c3d3df!important}
+body.site-dark-mode .school-guide-card,body.site-dark-mode .school-bins>div,body.site-dark-mode .env-ask-box,body.site-dark-mode .school-content>h2{background:#263746!important;color:#fff!important;border-color:#9bb3c3!important}
+body.site-dark-mode .school-content>h2,body.site-dark-mode .school-guide-card h2,body.site-dark-mode .school-guide-card h3,body.site-dark-mode .school-bins h3,body.site-dark-mode .env-ask-box h2,body.site-dark-mode .env-ask-box h3{color:#fff!important}
+body.site-high-contrast{background:#000!important;color:#fff!important;color-scheme:dark}
+body.site-high-contrast *{text-shadow:none!important}
+body.site-high-contrast header,body.site-high-contrast footer,body.site-high-contrast .hero,body.site-high-contrast .main,body.site-high-contrast .about,body.site-high-contrast .result,body.site-high-contrast .upload-box,body.site-high-contrast .category,body.site-high-contrast .school-hero,body.site-high-contrast .school-content,body.site-high-contrast #ecoDragGame,body.site-high-contrast .env-ask-box,body.site-high-contrast #schoolGame,body.site-high-contrast .school-guide-card,body.site-high-contrast .school-bins>div,body.site-high-contrast #siteAccessibilityToolbar{background:#000!important;color:#fff!important;border:2px solid #ffeb00!important;box-shadow:none!important}
+body.site-high-contrast h1,body.site-high-contrast h2,body.site-high-contrast h3,body.site-high-contrast h4,body.site-high-contrast p,body.site-high-contrast span,body.site-high-contrast label,body.site-high-contrast li,body.site-high-contrast small,body.site-high-contrast strong,body.site-high-contrast a,body.site-high-contrast .status{color:#fff!important}
+body.site-high-contrast button,body.site-high-contrast input,body.site-high-contrast select,body.site-high-contrast textarea{background:#000!important;color:#ffeb00!important;border:3px solid #ffeb00!important}
+body.site-high-contrast #siteAccessibilityToolbar button{background:#000!important;color:#ffeb00!important;border:3px solid #ffeb00!important}
+body.site-high-contrast a:focus-visible,body.site-high-contrast button:focus-visible,body.site-high-contrast input:focus-visible,body.site-high-contrast select:focus-visible,body.site-high-contrast textarea:focus-visible{outline:4px solid #00ffff!important;outline-offset:3px}
+@media(max-width:560px){#siteAccessibilityToolbar{gap:6px;padding:8px}#siteAccessibilityToolbar button{padding:8px 10px}}
+</style>
+
+<style id="sortex-final-visual-polish">
+/* A more editorial, playful visual identity — without changing any app logic. */
+:root{
+  --sx-mint:#d9f3e5;--sx-lilac:#eee4fa;--sx-peach:#ffe6d9;--sx-sky:#dceefa;
+  --sx-ink:#243b32;--sx-line:#ffffffc9;
+}
+.hero{position:relative;overflow:hidden;isolation:isolate}
+.hero::after{content:"✦  ♻  ✧";position:absolute;right:4%;bottom:9%;font-size:clamp(28px,5vw,58px);letter-spacing:12px;color:#397a58;opacity:.16;transform:rotate(-9deg);pointer-events:none}
+.world-grid{gap:22px;padding:12px 8px}
+.world-card{position:relative;overflow:hidden;min-height:285px;padding:30px 25px 26px!important;border-radius:30px 54px 30px 54px!important;border:1px solid #ffffffd9!important;box-shadow:0 16px 30px #38574620, inset 0 1px 0 #ffffffb5!important;transition:transform .28s ease,box-shadow .28s ease,border-radius .28s ease!important}
+.world-card::before{content:"";position:absolute;width:150px;height:150px;border:1px solid #ffffff75;border-radius:48% 52% 60% 40%;right:-55px;top:-58px;transform:rotate(28deg);pointer-events:none}
+.world-card::after{content:"";position:absolute;width:90px;height:90px;border:1px dashed #ffffff70;border-radius:50%;right:-24px;top:-27px;pointer-events:none}
+.world-card:hover{transform:translateY(-7px) rotate(-.4deg)!important;border-radius:48px 28px 48px 28px!important;box-shadow:0 22px 38px #243b322b!important}
+.world-icon{display:grid;place-items:center;width:76px;height:76px;margin:0 auto 8px;border-radius:26px 18px 26px 18px;background:#ffffff78;box-shadow:0 7px 16px #263c2a17;font-size:42px}
+.world-card h3{font-size:clamp(22px,2.4vw,28px);margin:13px 0 8px}
+.world-card p{line-height:1.55;max-width:32ch;margin:0 auto}
+.world-number{display:inline-block;padding:6px 10px;border-radius:999px;background:#ffffff66;letter-spacing:1.5px}
+.world-decoration{font-weight:700;font-size:12px}
+.world-card button{margin-top:7px}
+
+/* Smaller, cleaner scanner panels */
+.main>.upload-box,.main>.result,.main>#manualBox,.upload-box{
+  max-width:760px;margin:22px auto;padding:28px 26px!important;border-radius:28px 42px 28px 42px!important;
+  position:relative;overflow:hidden;box-shadow:0 14px 32px #355b451b,inset 0 1px 0 #ffffff!important;
+}
+.upload-box{border:2px dashed #80ad91!important;background:linear-gradient(145deg,#ffffff,#f0faf2)!important}
+.upload-box::before{content:"";position:absolute;width:120px;height:120px;right:-48px;top:-50px;border-radius:50%;background:#c8ecd7;opacity:.45;pointer-events:none}
+.upload-box h2{font-size:clamp(21px,2.7vw,27px);margin:2px 0 9px}
+.upload-box p{line-height:1.55}
+.upload-box input[type=file]{max-width:100%;font-size:14px}
+#camera{width:min(100%,290px);height:auto;aspect-ratio:4/3;object-fit:cover;border:5px solid #ffffff;border-radius:20px!important;box-shadow:0 9px 22px #1b3b2b24}
+#preview,#capturedImage{max-width:220px!important;max-height:220px!important;border:4px solid #fff;box-shadow:0 8px 20px #203b2a24}
+.upload-box button{padding:11px 19px;font-size:14px}
+.result,#manualBox{border-radius:26px!important}
+
+/* Waste category cards: layered, colorful, and less boxy */
+#categories{max-width:1160px;margin:34px auto;padding:34px 26px!important;border-radius:38px 70px 38px 70px!important;background:linear-gradient(135deg,#f2fbf3,#f8f0fb)!important;box-shadow:0 14px 34px #39594312}
+#categories>h2{font-family:'DM Serif Display',Georgia,serif;font-size:clamp(30px,4vw,42px);margin:0 0 12px}
+.categories{grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:18px;margin-top:22px}
+.category{position:relative;overflow:hidden;min-height:190px;padding:25px 17px!important;border:1px solid #ffffff!important;border-radius:24px 42px 24px 42px!important;box-shadow:0 12px 24px #354b3d19,inset 0 1px 0 #ffffffc9!important;transition:transform .25s ease,box-shadow .25s ease!important}
+.category::after{content:"";position:absolute;width:105px;height:105px;right:-42px;bottom:-45px;border:1px solid #ffffff9c;border-radius:42% 58% 52% 48%;transform:rotate(35deg);pointer-events:none}
+.category:hover{transform:translateY(-6px) rotate(.5deg)!important;box-shadow:0 18px 30px #354b3d26!important}
+.category .emoji{display:grid;place-items:center;width:66px;height:66px;margin:0 auto 12px;border-radius:22px 15px 22px 15px;background:#ffffff9c;box-shadow:0 7px 15px #344b3b14;font-size:34px}
+.category h3{font-size:19px;margin:8px 0 5px}
+.category p{font-size:14px;line-height:1.45;margin:0 auto;max-width:24ch}
+.category:nth-child(6n+1){background:linear-gradient(145deg,#d9f2df,#c4e9d1)!important}
+.category:nth-child(6n+2){background:linear-gradient(145deg,#e9e0fa,#d9cdf2)!important}
+.category:nth-child(6n+3){background:linear-gradient(145deg,#dceefa,#c7e3f4)!important}
+.category:nth-child(6n+4){background:linear-gradient(145deg,#ffe6df,#f7d3cc)!important}
+.category:nth-child(6n+5){background:linear-gradient(145deg,#fff0cf,#f4dfad)!important}
+.category:nth-child(6n){background:linear-gradient(145deg,#d9eeee,#c5e2df)!important}
+
+/* Dark mode keeps the same design language, with rich jewel-toned surfaces. */
+body.site-dark-mode #categories{background:linear-gradient(135deg,#18272a,#242238)!important;border:1px solid #536b70!important;box-shadow:0 18px 38px #0006!important}
+body.site-dark-mode .world-card{border-color:#718b91!important;box-shadow:0 16px 30px #0005,inset 0 1px 0 #ffffff20!important}
+body.site-dark-mode .world-home{background:linear-gradient(145deg,#1d493a,#285b49)!important}
+body.site-dark-mode .world-school{background:linear-gradient(145deg,#41345d,#57436d)!important}
+body.site-dark-mode .world-office{background:linear-gradient(145deg,#233e5b,#315a76)!important}
+body.site-dark-mode .world-hospital{background:linear-gradient(145deg,#583642,#704754)!important}
+body.site-dark-mode .world-mall{background:linear-gradient(145deg,#50452b,#695b38)!important}
+body.site-dark-mode .world-other{background:linear-gradient(145deg,#204b50,#2b6264)!important}
+body.site-dark-mode .world-icon,body.site-dark-mode .category .emoji{background:#ffffff18!important;border:1px solid #ffffff35!important}
+body.site-dark-mode .upload-box,body.site-dark-mode .result,body.site-dark-mode #manualBox{background:linear-gradient(145deg,#202e39,#263b45)!important;border-color:#8aa9a5!important;box-shadow:0 16px 34px #0005,inset 0 1px 0 #ffffff17!important}
+body.site-dark-mode .upload-box::before{background:#5d9a7d;opacity:.18}
+body.site-dark-mode .category{border-color:#8ba4a8!important;box-shadow:0 12px 26px #0005,inset 0 1px 0 #ffffff20!important}
+body.site-dark-mode .category:nth-child(6n+1){background:linear-gradient(145deg,#234b3a,#2c6149)!important}
+body.site-dark-mode .category:nth-child(6n+2){background:linear-gradient(145deg,#40345b,#594575)!important}
+body.site-dark-mode .category:nth-child(6n+3){background:linear-gradient(145deg,#25445b,#315d77)!important}
+body.site-dark-mode .category:nth-child(6n+4){background:linear-gradient(145deg,#563640,#704752)!important}
+body.site-dark-mode .category:nth-child(6n+5){background:linear-gradient(145deg,#554629,#6b5b37)!important}
+body.site-dark-mode .category:nth-child(6n){background:linear-gradient(145deg,#23494a,#2e6261)!important}
+body.site-dark-mode #camera{border-color:#58716e!important}
+
+/* High contrast stays deliberately simple and unambiguous for accessibility. */
+body.site-high-contrast #categories{background:#000!important;border:3px solid #ffeb00!important}
+body.site-high-contrast .world-card,body.site-high-contrast .category,
+body.site-high-contrast .upload-box,body.site-high-contrast .result,body.site-high-contrast #manualBox{
+ background:#000!important;color:#fff!important;border:3px solid #ffeb00!important;box-shadow:none!important
+}
+body.site-high-contrast .world-icon,body.site-high-contrast .category .emoji{background:#000!important;border:2px solid #00ffff!important}
+body.site-high-contrast .world-card h3,body.site-high-contrast .world-card p,
+body.site-high-contrast .category h3,body.site-high-contrast .category p,
+body.site-high-contrast .upload-box h2,body.site-high-contrast .upload-box p{color:#fff!important}
+@media(max-width:650px){
+ .world-grid{grid-template-columns:1fr;gap:16px}
+ .world-card{min-height:0;padding:25px 20px!important}
+ .main>.upload-box,.upload-box{padding:23px 16px!important;margin:16px auto}
+ #categories{margin:22px 10px;padding:25px 14px!important;border-radius:30px!important}
+ .categories{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ .category{min-height:170px;padding:18px 10px!important}
+ .category .emoji{width:56px;height:56px;font-size:29px}
+}
+@media(max-width:380px){.categories{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.world-card,.category{transition:none!important}}
+</style>
+
+
+<style id="hearing-accessibility-styles">
+.skip-to-content{position:fixed;z-index:100000;top:8px;left:8px;padding:12px 16px;background:#fff;color:#123;border:3px solid #176b45;border-radius:12px;transform:translateY(-160%)}
+.skip-to-content:focus{transform:translateY(0)}
+.access-live-captions{position:fixed;z-index:9998;right:16px;bottom:16px;width:min(380px,calc(100vw - 32px));padding:14px 16px;border:2px solid #237a55;border-radius:18px;background:#f4fff7;color:#173c2b;box-shadow:0 8px 28px #0002;font-size:15px;line-height:1.5}
+.access-live-captions strong{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:5px;color:#176b45}
+.access-live-captions[hidden]{display:none!important}
+.sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.access-visual-pulse{outline:4px solid #e5a900!important;outline-offset:4px;animation:accessPulse .65s ease-in-out 2}
+@keyframes accessPulse{50%{outline-offset:8px;filter:brightness(1.08)}}
+#siteAccessibilityToolbar button:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,video:focus-visible{outline:3px solid #087fc1!important;outline-offset:3px!important}
+body.site-dark-mode .access-live-captions{background:#172b25;color:#f4fff7;border-color:#77e0ae}
+body.site-dark-mode .access-live-captions strong{color:#9bf0c1}
+body.site-high-contrast .access-live-captions{background:#000!important;color:#fff!important;border:3px solid #ffeb00!important}
+body.site-high-contrast .access-live-captions strong{color:#ffeb00!important}
+@media(max-width:600px){.access-live-captions{right:10px;bottom:10px;width:calc(100vw - 20px);font-size:14px}#siteAccessibilityToolbar{gap:6px}}
+@media(prefers-reduced-motion:reduce){.access-visual-pulse{animation:none!important}}
+</style>
+
+<style id="sortex-high-contrast-final-fix">
+/* High contrast is intentionally global: every page, card, heading and nested label stays readable. */
+body.site-high-contrast,
+body.site-high-contrast * {
+  color: #ffffff !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
+body.site-high-contrast,
+body.site-high-contrast *:not(svg):not(path) {
+  background-color: #000000 !important;
+  background-image: none !important;
+}
+body.site-high-contrast header,
+body.site-high-contrast footer,
+body.site-high-contrast main,
+body.site-high-contrast section,
+body.site-high-contrast article,
+body.site-high-contrast nav,
+body.site-high-contrast aside,
+body.site-high-contrast [class*="card"],
+body.site-high-contrast [class*="box"],
+body.site-high-contrast [class*="panel"],
+body.site-high-contrast [class*="page"],
+body.site-high-contrast [class*="section"],
+body.site-high-contrast [id*="Experience"],
+body.site-high-contrast [id*="Game"] {
+  background: #000000 !important;
+  color: #ffffff !important;
+  border-color: #ffeb00 !important;
+}
+body.site-high-contrast h1,
+body.site-high-contrast h2,
+body.site-high-contrast h3,
+body.site-high-contrast h4,
+body.site-high-contrast p,
+body.site-high-contrast li,
+body.site-high-contrast span,
+body.site-high-contrast label,
+body.site-high-contrast small,
+body.site-high-contrast strong,
+body.site-high-contrast b,
+body.site-high-contrast em,
+body.site-high-contrast .status,
+body.site-high-contrast [data-i18n] {
+  color: #ffffff !important;
+  opacity: 1 !important;
+}
+body.site-high-contrast a,
+body.site-high-contrast a * {
+  color: #00ffff !important;
+  text-decoration-color: #00ffff !important;
+}
+body.site-high-contrast button,
+body.site-high-contrast input,
+body.site-high-contrast select,
+body.site-high-contrast textarea,
+body.site-high-contrast option,
+body.site-high-contrast [role="button"] {
+  background: #000000 !important;
+  color: #ffeb00 !important;
+  border: 2px solid #ffeb00 !important;
+  opacity: 1 !important;
+}
+body.site-high-contrast button *,
+body.site-high-contrast input::placeholder,
+body.site-high-contrast textarea::placeholder {
+  color: #ffeb00 !important;
+  opacity: 1 !important;
+}
+body.site-high-contrast img,
+body.site-high-contrast video,
+body.site-high-contrast canvas,
+body.site-high-contrast svg {
+  filter: none !important;
+}
+body.site-high-contrast :focus-visible {
+  outline: 4px solid #00ffff !important;
+  outline-offset: 3px !important;
+}
+body.site-high-contrast #accessibilityLiveCaptions,
+body.site-high-contrast #siteAccessibilityToolbar {
+  background: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #ffeb00 !important;
+}
+</style>
+</head>
+
+<body>
+<div id="siteAccessibilityToolbar" role="region" aria-label="Website accessibility settings">
+  <span class="access-title">♿ Accessibility</span>
+  <button type="button" id="siteDarkToggle" aria-pressed="false" onclick="toggleSiteDisplay('dark')">🌙 Dark mode</button>
+  <button type="button" id="siteContrastToggle" aria-pressed="false" onclick="toggleSiteDisplay('contrast')">◐ High contrast</button>
+  <button type="button" onclick="changeSiteZoom(-10)" aria-label="Zoom out">A−</button>
+  <span id="siteZoomLevel" aria-live="polite">100%</span>
+  <button type="button" onclick="changeSiteZoom(10)" aria-label="Zoom in">A+</button>
+  <button type="button" onclick="resetSiteZoom()">Reset zoom</button>
+  <button type="button" id="captionToggle" aria-pressed="true" onclick="toggleLiveCaptions()">💬 Captions: On</button>
+  <button type="button" id="visualAlertToggle" aria-pressed="true" onclick="toggleVisualAlerts()">🔔 Visual alerts: On</button>
+</div>
+<a class="skip-to-content" href="#home">Skip to main content</a>
+<section id="accessibilityLiveCaptions" class="access-live-captions" aria-label="Live captions" aria-live="polite" aria-atomic="true">
+  <strong>Live captions</strong><span id="captionText">Spoken instructions and SORTEX Buddy responses will appear here.</span>
+</section>
+<div id="accessibilityAnnouncements" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<header>
+    <a class="logo" href="#home" onclick="showMainPage('home'); return false;" aria-label="SORTEX AI Home">♻️ SORTEX <span> AI</span></a>
+    <nav>
+        <a href="#home" data-i18n="navHome" onclick="showMainPage('home'); return false;">Home</a>
+        <a href="#categories" data-i18n="navCategories" onclick="showMainPage('categories'); return false;">Categories</a>
+        <a href="#about" data-i18n="navAbout" onclick="showMainPage('about'); return false;">About</a>
+        <span class="voice-pill">
+            🌐 <span data-i18n="langLabel">Lang</span>:
+            <select id="languageSelect" aria-label="Choose language" onchange="applyLanguage(this.value)">
+                <option value="en-IN">English</option>
+                <option value="hi-IN">हिन्दी (Hindi)</option>
+                <option value="kn-IN">ಕನ್ನಡ (Kannada)</option>
+                <option value="ta-IN">தமிழ் (Tamil)</option>
+                <option value="te-IN">తెలుగు (Telugu)</option>
+            </select>
+        </span>
+    </nav>
+</header>
+
+<section class="hero" id="home">
+    <div class="hero-sparkles" aria-hidden="true"><span>🌼</span><span>🌸</span><span>✿</span><span>🌷</span><span>🍃</span></div>
+    <h1 class="speakable" data-i18n="heroTitle" onclick="speakElement(this, 'friendly')">Making Every Disposal an Intelligent Decision.</h1>
+    <p class="speakable" data-i18n="heroSub" onclick="speakElement(this, 'friendly')">An intelligent assistant to help you identify, understand and segregate waste responsibly.</p>
+</section>
+
+<section class="main">
+
+<!-- SORTEX AI: ENVIRONMENT WORLDS -->
+<section class="world-section" id="environments">
+  <div class="world-heading">
+    <span class="eyebrow" data-i18n="eyebrow">✦ DISCOVER YOUR WORLD ✦</span>
+    <h2 class="speakable" data-i18n="worldTitle" onclick="speakElement(this, 'friendly')">Every Place Has a Part to Play.</h2>
+    <p class="speakable" data-i18n="worldSub" onclick="speakElement(this, 'friendly')">Different spaces. Different waste. One smarter planet.</p>
+  </div>
+
+  <div class="world-grid">
+    <article class="world-card world-home speakable" onclick="speakCardAndOpen('home', 'friendly')">
+      <div class="world-top"><span class="world-icon">🏡</span><span class="world-number">01 / HOME</span></div>
+      <h3 data-i18n="homeTitle">The Green Home</h3>
+      <p data-i18n="homeDesc">Simple everyday sorting for a cleaner, greener home.</p>
+      <div class="world-decoration">✿ ❀ ✿</div>
+      <button data-i18n="btnStepInside" onclick="event.stopPropagation(); selectEnvironment('home')">Step Inside ↗</button>
+    </article>
+
+    <article class="world-card world-school speakable" onclick="speakCardAndOpen('school', 'kid')">
+      <div class="world-top"><span class="world-icon">🐻</span><span class="world-number">02 / SCHOOL</span></div>
+      <h3 data-i18n="schoolTitle">Eco Academy</h3>
+      <p data-i18n="schoolDesc">Endless sorting practice for kids — keeps going until they stop!</p>
+      <div class="world-decoration">★ ✦ ★</div>
+      <button data-i18n="btnLetsPlay" onclick="event.stopPropagation(); selectEnvironment('school')">Let's Play! ↗</button>
+    </article>
+
+    <article class="world-card world-office speakable" onclick="speakCardAndOpen('office', 'friendly')">
+      <div class="world-top"><span class="world-icon">💼</span><span class="world-number">03 / OFFICE</span></div>
+      <h3 data-i18n="officeTitle">The Smart Office</h3>
+      <p data-i18n="officeDesc">Separate streams for paper, shreddings and responsible recycling.</p>
+      <div class="world-decoration">/// 01 — ECO</div>
+      <button data-i18n="btnExplore" onclick="event.stopPropagation(); selectEnvironment('office')">Explore ↗</button>
+    </article>
+
+    <article class="world-card world-hospital speakable" onclick="speakCardAndOpen('hospital', 'hospital')">
+      <div class="world-top"><span class="world-icon">🩺</span><span class="world-number">04 / HOSPITAL</span></div>
+      <h3 data-i18n="hospitalTitle">Care Beyond Health</h3>
+      <p data-i18n="hospitalDesc">Safe biomedical, hygiene and clinical disposal guidance.</p>
+      <div class="world-decoration">♡ + ♡</div>
+      <button data-i18n="btnLearnMore" onclick="event.stopPropagation(); selectEnvironment('hospital')">Learn More ↗</button>
+    </article>
+
+    <article class="world-card world-mall speakable" onclick="speakCardAndOpen('mall', 'friendly')">
+      <div class="world-top"><span class="world-icon">🏙️</span><span class="world-number">05 / PUBLIC</span></div>
+      <h3 data-i18n="mallTitle">City &amp; Public Spaces</h3>
+      <p data-i18n="mallDesc">Smart waste guidance for streets, parks and shared spaces.</p>
+      <div class="world-decoration">✦ CITY LIFE ✦</div>
+      <button data-i18n="btnDiscover" onclick="event.stopPropagation(); selectEnvironment('mall')">Discover ↗</button>
+    </article>
+
+    <article class="world-card world-other speakable" onclick="speakCardAndOpen('other', 'friendly')">
+      <div class="world-top"><span class="world-icon">🌍</span><span class="world-number">06 / EXPLORE</span></div>
+      <h3 data-i18n="otherTitle">Beyond Boundaries</h3>
+      <p data-i18n="otherDesc">Dining, farming, travel, textiles and special disposal.</p>
+      <div class="world-decoration">♻ ECO FUTURE</div>
+      <button data-i18n="btnDiscoverMore" onclick="event.stopPropagation(); selectEnvironment('other')">Discover More ↗</button>
+    </article>
+  </div>
+
+  <div class="world-footer">
+    <span>♻ SORTEX AI</span>
+    <p data-i18n="worldFooter">Small actions. Smarter segregation. Better tomorrow.</p>
+  </div>
+</section>
+
+<div class="upload-box">
+    <h2 data-i18n="uploadTitle">♻️ Identify Your Waste</h2>
+    <p data-i18n="uploadDesc">Upload a photograph of an object to analyse it using AI.</p>
+    <input type="file" id="imageInput" accept="image/*">
+    <br>
+    <img id="preview" alt="Uploaded waste preview">
+    <br>
+    <button id="analyseButton" data-i18n="analyseBtn" disabled>Analyse My Waste</button>
+    <p class="status" id="status" data-i18n="selectImageMsg">Select an image to begin.</p>
+</div>
+
+<!-- LIVE AI CAMERA SCANNER -->
+<div class="upload-box">
+    <h2 data-i18n="scannerTitle">📷 Live Waste Scanner</h2>
+    <p data-i18n="scannerDesc">Show an object to your camera and scan it!</p>
+    <video id="camera" autoplay playsinline width="320" height="240" style="max-width:100%; border-radius:15px; background:#e8eee9;"></video>
+    <br>
+    <button type="button" id="startCamera" data-i18n="startCameraBtn">Start Camera</button>
+    <button type="button" id="scanBtn" data-i18n="captureBtn">Capture &amp; Identify</button>
+    <canvas id="snapshot" width="320" height="240" style="display:none;"></canvas>
+    <img id="capturedImage" alt="Captured camera image" style="display:none; max-width:280px; margin:15px auto; border-radius:12px;">
+    <p class="status" id="cameraResult" data-i18n="cameraStartMsg">Click Start Camera to begin.</p>
+</div>
+
+<div class="result" id="result">
+    <h2 data-i18n="resultsTitle">Analysis Results</h2>
+    <p id="objectName"></p>
+    <p id="wasteCategory"></p>
+    <p id="binName"></p>
+    <p id="instructions"></p>
+    <p id="lifecycleInfo"></p>
+    <p id="modelScore"></p>
+</div>
+
+<div class="result" id="manualBox">
+    <h3 data-i18n="manualTitle">Not the correct category?</h3>
+    <p data-i18n="manualDesc">You can correct the suggested category manually.</p>
+    <select id="manualCategory">
+        <option value="Organic">Organic / Wet Waste</option>
+        <option value="Paper">Paper</option>
+        <option value="ShreddedPaper">Shredded Paper / Compostable Fibre</option>
+        <option value="Cardboard">Cardboard</option>
+        <option value="Plastic">Plastic</option>
+        <option value="Textile">Textile Waste</option>
+        <option value="Metal">Metal</option>
+        <option value="Glass">Glass</option>
+        <option value="EWaste">E-Waste</option>
+        <option value="General">General / Dry Mixed Waste</option>
+    </select>
+    <button id="correctButton" data-i18n="guidanceBtn">Show Disposal Guidance</button>
+    <p id="correctionResult"></p>
+</div>
+
+</section>
+
+<!-- SCHOOL EXPERIENCE -->
+<section id="schoolExperience" class="school-page">
+    <div class="school-hero">
+        <div class="bear-family" aria-label="A family of three friendly bears">
+            <span class="bear bear-mama" title="Mama Bear">🐻</span>
+            <span class="bear bear-baby" title="Baby Bear">🐻‍❄️</span>
+            <span class="bear bear-papa" title="Papa Bear">🐻</span>
+        </div>
+        <div class="bear-speech" onclick="speakText(this.textContent, 'kid')" title="Tap to hear greeting">Hi there, Champ! What would you like to sort today?</div>
+        <h1 class="speakable" data-i18n="schoolWelcome" onclick="speakElement(this, 'kid')">Welcome to Eco Academy!</h1>
+        <p class="speakable" data-i18n="schoolSub" onclick="speakElement(this, 'kid')">Small habits at school can make a big difference. Explore, ask, listen and become an Eco Champ!</p>
+        <h2 data-i18n="schoolTagline">🌱 Learn • Play • Protect</h2>
+        <button data-i18n="startChallengeBtn" onclick="startSchoolGame()">Let's Start the Eco Challenge! 🎮</button>
+        <button type="button" data-i18n="backHomeBtn" onclick="showMainPage('home')">← Back to Home</button>
+    </div>
+
+    <div class="school-content">
+        <h2 data-i18n="schoolGuideTitle">🏫 Smart Waste Guide for Schools</h2>
+        <p data-i18n="schoolGuideDesc">Different areas of a school produce different kinds of waste. Here's how to sort them responsibly.</p>
+        <div id="schoolGuideGrid" class="school-guide-grid"></div>
+
+        <!-- DRAG AND DROP ECO GAME -->
+<div id="ecoDragGame">
+
+    <h2>🎮 Let's Sort the Waste!</h2>
+    <p>Touch and hold an item. Drag it into the correct bin!</p>
+
+    <div class="eco-drag-items" id="ecoDragItems">
+
+        <div class="eco-drag-item" data-bin="wet">🍌<span>Banana Peel</span></div>
+        <div class="eco-drag-item" data-bin="dry">📰<span>Newspaper</span></div>
+        <div class="eco-drag-item" data-bin="textile">👕<span>Old Shirt</span></div>
+        <div class="eco-drag-item" data-bin="reject">🧻<span>Used Tissue</span></div>
+        <div class="eco-drag-item" data-bin="wet">🍎<span>Apple Core</span></div>
+        <div class="eco-drag-item" data-bin="dry">🥤<span>Plastic Bottle</span></div>
+        <div class="eco-drag-item" data-bin="textile">🧦<span>Old Socks</span></div>
+        <div class="eco-drag-item" data-bin="reject">🪥<span>Used Toothbrush</span></div>
+
+    </div>
+
+    <h3 class="eco-drop-heading">👇 Drop the items here!</h3>
+
+    <div class="eco-drop-bins">
+
+        <div class="eco-drop-bin" data-drop="wet">
+            🟢
+            <h3>Wet Waste</h3>
+            <div class="eco-dropped-items"></div>
+        </div>
+
+        <div class="eco-drop-bin" data-drop="dry">
+            🔵
+            <h3>Dry Waste</h3>
+            <div class="eco-dropped-items"></div>
+        </div>
+
+        <div class="eco-drop-bin" data-drop="textile">
+            🧥
+            <h3>Textile Waste</h3>
+            <div class="eco-dropped-items"></div>
+        </div>
+
+        <div class="eco-drop-bin" data-drop="reject">
+            🔴
+            <h3>Reject Waste</h3>
+            <div class="eco-dropped-items"></div>
+        </div>
+
+    </div>
+
+    <h3 id="ecoDragFeedback">🌱 Let's become Eco Champs!</h3>
+
+    <button type="button" onclick="resetEcoDragGame()">
+        ↻ Play Again
+    </button>
+
+</div>
+
+        <h2 data-i18n="knowBinsTitle">🗑️ Know Your Waste Bins</h2>
+        <div id="schoolBinsGrid" class="school-bins"></div>
+
+        <div id="schoolSensorMount"></div>
+
+        <!-- ASK + VOICE ASSISTANT FOR ECO ACADEMY -->
+        <div class="env-ask-box">
+            <h2 data-i18n="askBuddyTitle">💬 Ask SORTEX Buddy (Type or Speak!)</h2>
+            <p data-i18n="askBuddyDesc">Have a pencil, banana peel, or printer? Ask, then tap Read Aloud whenever you want to hear it.</p>
+            <div class="env-ask-row">
+                <input type="text" id="schoolQuestionInput" placeholder="e.g. I have a pencil..." oninput="handleInputChange(this.value)" onkeydown="if(event.key==='Enter'){submitSchoolQuestion();}">
+                <button type="button" data-i18n="askSortexBtn" onclick="submitSchoolQuestion()">Ask SORTEX</button>
+                <button type="button" id="schoolMicBtn" data-i18n="speakBtn" onclick="startVoiceInput('schoolQuestionInput', 'schoolMicBtn', 'schoolAskOutput', 'school', 'Eco Academy', 'kid')">🎤 Speak</button>
+                <button type="button" data-i18n="readAloudBtn" onclick="speakTextFromEl('schoolAskOutput', 'kid', 'schoolQuestionInput')">🔊 Read Aloud</button>
+            </div>
+            <div class="env-ask-output" id="schoolAskOutput">Hi there, Champ! What would you like to check?</div>
+        </div>
+
+        <div id="schoolGame">
+            <h2 data-i18n="endlessTitle">🎯 Endless Eco Academy Challenge</h2>
+            <p data-i18n="endlessDesc">Questions never run out — keep going until you decide to stop!</p>
+            <p id="schoolQuestion"></p>
+            <div class="school-answer-buttons">
+                <button data-bin="wet" onclick="checkSchoolAnswer('wet')">Wet Waste</button>
+                <button data-bin="dry" onclick="checkSchoolAnswer('dry')">Dry Waste</button>
+                <button data-bin="textile" onclick="checkSchoolAnswer('textile')">Textile Waste</button>
+                <button data-bin="reject" onclick="checkSchoolAnswer('reject')">Reject Waste</button>
+            </div>
+            <p id="schoolFeedback" aria-live="polite"></p>
+            <p id="schoolScore">⭐ Question #1 • Score: 0</p>
+            <button type="button" data-i18n="nextQuestionBtn" onclick="nextSchoolQuestion()">Next Question ➜</button>
+            <button type="button" data-i18n="stopBtn" onclick="stopSchoolGame()">Stop Challenge ✋</button>
+            <button type="button" data-i18n="restartBtn" onclick="restartSchoolGame()">Restart ↻</button>
+        </div>
+    </div>
+</section>
+
+<section class="main" id="categories">
+    <h2 style="text-align:center" data-i18n="categoriesTitle">Waste Categories</h2>
+    <div id="categoriesGrid" class="categories"></div>
+</section>
+
+<!-- ENVIRONMENT PAGES -->
+<section id="envExperience" class="env-page"></section>
+
+<section class="about" id="about">
+    <h2 data-i18n="aboutTitle">About SORTEX AI</h2>
+    <p data-i18n="aboutP1">SORTEX AI is designed to encourage responsible waste segregation through image recognition, natural voice guidance and accessible disposal tips.</p>
+    <p data-i18n="aboutP2">Our goal is to make waste management easier, smarter and more understandable.</p>
+</section>
+
+<footer>
+    <p data-i18n="footerText">SORTEX AI | A Smart Waste Management Project</p>
+</footer>
+
+<script>
+const imageInput = document.getElementById("imageInput");
+const preview = document.getElementById("preview");
+const analyseButton = document.getElementById("analyseButton");
+const statusText = document.getElementById("status");
+
+let selectedImage = null;
+let aiModel = null;
+let activeEnvKey = null;
+
+const itemTranslations = {
+    kitchen: { "hi-IN": "रसोई", "kn-IN": "ಅಡುಗೆಮನೆ", "ta-IN": "சமையலறை", "te-IN": "వంటగది" },
+    printer: { "hi-IN": "प्रिंटर", "kn-IN": "ಪ್ರಿಂಟರ್", "ta-IN": "அச்சுப்பொறி", "te-IN": "ప్రింటర్" },
+    pencil: { "hi-IN": "पेंसिल", "kn-IN": "ಪೆನ್ಸಿಲ್", "ta-IN": "பென்சில்", "te-IN": "పెన్సిల్" },
+    banana: { "hi-IN": "केला", "kn-IN": "ಬಾಳೆಹಣ್ಣು", "ta-IN": "வாழைப்பழம்", "te-IN": "అరటిపండు" },
+    apple: { "hi-IN": "सेब", "kn-IN": "ಸೇಬು", "ta-IN": "ஆப்பிள்", "te-IN": "యాపిల్" },
+    cabbage: { "hi-IN": "पत्ता गोभी", "kn-IN": "ಎಲೆಕೋಸು", "ta-IN": "முட்டைக்கோஸ்", "te-IN": "క్యాబేజీ" },
+    plastic: { "hi-IN": "प्लास्टिक", "kn-IN": "ಪ್ಲಾಸ್ಟಿಕ್", "ta-IN": "பிளாஸ்டிக்", "te-IN": "ప్లాస్టిక్" },
+    paper: { "hi-IN": "कागज़", "kn-IN": "ಕಾಗದ", "ta-IN": "காகிதம்", "te-IN": "కాగితం" },
+    glass: { "hi-IN": "काँच", "kn-IN": "ಗಾಜು", "ta-IN": "கண்ணாடி", "te-IN": "గాజు" },
+    metal: { "hi-IN": "धातु", "kn-IN": "ಲೋಹ", "ta-IN": "உலோகம்", "te-IN": "లోహం" },
+    cloth: { "hi-IN": "कपड़ा", "kn-IN": "ಬಟ್ಟೆ", "ta-IN": "துணி", "te-IN": "బట్ట" }
+};
+
+const i18n = {
+    "en-IN": {
+        navHome: "Home", navCategories: "Categories", navAbout: "About",
+        voiceLabel: "Voice", voiceFemale: "Female", voiceMale: "Male", langLabel: "Lang",
+        heroTitle: "Making Every Disposal an Intelligent Decision.",
+        heroSub: "An intelligent assistant to help you identify, understand and segregate waste responsibly.",
+        eyebrow: "✦ DISCOVER YOUR WORLD ✦",
+        worldTitle: "Every Place Has a Part to Play.",
+        worldSub: "Different spaces. Different waste. One smarter planet.",
+        homeTitle: "The Green Home", homeDesc: "Simple everyday sorting for a cleaner, greener home.",
+        schoolTitle: "Eco Academy", schoolDesc: "Endless sorting practice for kids — keeps going until they stop!",
+        officeTitle: "The Smart Office", officeDesc: "Separate streams for paper, shreddings and responsible recycling.",
+        hospitalTitle: "Care Beyond Health", hospitalDesc: "Safe biomedical, hygiene and clinical disposal guidance.",
+        mallTitle: "City & Public Spaces", mallDesc: "Smart waste guidance for streets, parks and shared spaces.",
+        otherTitle: "Beyond Boundaries", otherDesc: "Dining, farming, travel, textiles and special disposal.",
+        btnStepInside: "Step Inside ↗", btnLetsPlay: "Let's Play! ↗", btnExplore: "Explore ↗",
+        btnLearnMore: "Learn More ↗", btnDiscover: "Discover ↗", btnDiscoverMore: "Discover More ↗",
+        worldFooter: "Small actions. Smarter segregation. Better tomorrow.",
+        uploadTitle: "♻️ Identify Your Waste", uploadDesc: "Upload a photograph of an object to analyse it using AI.",
+        analyseBtn: "Analyse My Waste", selectImageMsg: "Select an image to begin.",
+        scannerTitle: "📷 Live Waste Scanner", scannerDesc: "Show an object to your camera and scan it!",
+        startCameraBtn: "Start Camera", captureBtn: "Capture & Identify", cameraStartMsg: "Click Start Camera to begin.",
+        resultsTitle: "Analysis Results", manualTitle: "Not the correct category?",
+        manualDesc: "You can correct the suggested category manually.", guidanceBtn: "Show Disposal Guidance",
+        categoriesTitle: "Waste Categories", aboutTitle: "About SORTEX AI",
+        aboutP1: "SORTEX AI is designed to encourage responsible waste segregation through image recognition, natural voice guidance and accessible disposal tips.",
+        aboutP2: "Our goal is to make waste management easier, smarter and more understandable.",
+        footerText: "SORTEX AI | A Smart Waste Management Project",
+        schoolWelcome: "Welcome to Eco Academy!",
+        schoolSub: "Small habits at school can make a big difference. Explore, ask, listen and become an Eco Champ!",
+        schoolTagline: "🌱 Learn • Play • Protect", startChallengeBtn: "Let's Start the Eco Challenge! 🎮",
+        backHomeBtn: "← Back to Home", schoolGuideTitle: "🏫 Smart Waste Guide for Schools",
+        schoolGuideDesc: "Different areas of a school produce different kinds of waste. Here's how to sort them responsibly.",
+        knowBinsTitle: "🗑️ Know Your Waste Bins", askBuddyTitle: "💬 Ask SORTEX Buddy (Type or Speak!)",
+        askBuddyDesc: "Have a pencil, banana peel, or printer? Ask, then tap Read Aloud whenever you want to hear it.",
+        askSortexBtn: "Ask SORTEX", speakBtn: "🎤 Speak", readAloudBtn: "🔊 Read Aloud",
+        endlessTitle: "🎯 Endless Eco Academy Challenge", endlessDesc: "Questions never run out — keep going until you decide to stop!",
+        nextQuestionBtn: "Next Question ➜", stopBtn: "Stop Challenge ✋", restartBtn: "Restart ↻",
+        homeSpeech: "Oh hi! Ready to make your home sparkle?",
+        schoolSpeech: "Hi there, Champ! What would you like to sort today?",
+        mallSpeech: "Oh hi! Which bin are we using today?",
+        officeSpeech: "Oh hi! Ready to keep every stream tidy?",
+        hospitalSpeech: "Calm, safe segregation at every station.",
+        otherSpeech: "Oh hi! Exploring farms, dining or travel?",
+        commonWasteLbl: "Common waste:", goodPracticeLbl: "Good practice:",
+        whyLabel: "Why?", nextStepLabel: "Next step?",
+        winPrefix: "Woohoo! Quite a nice try!", wrongPrefix: "Oh no, not quite right.",
+        wetBin: "Wet Waste", dryBin: "Dry Waste", textileBin: "Textile Waste", rejectBin: "Reject Waste",
+        wetNote: "Food scraps, compost & plant waste",
+        dryNote: "Clean paper, cardboard, plastic, metal and glass",
+        textileNote: "Dry clothes, fabric scraps and cloth shedding",
+        rejectNote: "Non-recyclable residuals & wrapped hygiene items",
+        sensorTitle: "AI Camera Sensor",
+        sensorDesc: "Capture an image or upload a photo to detect the item, pick the right bin, and see how it gets recycled.",
+        sensorReady: "Ready to scan — upload a photo or start the camera.",
+        envAreas: {
+            home: {
+                heading: "🏠 Smart Waste Guide for Homes",
+                note: "Bin colours can differ by local rules. Always follow labels in your area.",
+                tipsHeading: "💡 5 Eco Habits for Your Home",
+                cards: [
+                    ["🍳", "Kitchen", "Peels, scraps, leftovers and packaging.", "Organic waste goes to compost; rinse dry packaging."],
+                    ["✏️", "Study & Desk", "Stationery, notebooks, paper and wrappers.", "Keep dry items and paper out of wet compost."],
+                    ["🧥", "Wardrobe & Living", "Old clothes, textiles, cartons and chargers.", "Donate/recycle textiles; route e-waste to authorised centres."],
+                    ["🌿", "Garden & Balcony", "Leaves, clippings and pots.", "Compost organic garden trimmings."]
+                ],
+                tips: ["Compost wet kitchen scraps.", "Keep dry and wet bins separate.", "Rinse packaging before dry sorting.", "Wrap hygiene items separately and never flush.", "Hand e-waste to authorised collectors."]
+            },
+            office: {
+                heading: "🏢 Smart Waste Guide for Offices",
+                note: "Dedicated shredding bags prevent loose strips from contaminating other streams.",
+                tipsHeading: "💡 5 Eco Habits for the Workplace",
+                cards: [
+                    ["📄", "Paper Station", "Clean sheets, printouts and envelopes.", "Keep whole sheets dry for paper recycling."],
+                    ["🧺", "Shredding Stream", "Confetti/strips from confidential documents.", "Bag shreddings separately for fibre baling or ground-composite reuse."],
+                    ["☕", "Pantry", "Tea bags, coffee grounds and mugs.", "Separate wet organics from reusable cups."],
+                    ["🔌", "IT Storeroom", "Printers, cables, batteries and toners.", "Send to authorised e-waste recyclers."]
+                ],
+                tips: ["Bag shredded paper separately.", "Reuse one-sided sheets.", "Use refillable mugs.", "Keep food out of paper bins.", "Log e-waste pickups."]
+            },
+            hospital: {
+                heading: "🏥 Smart Waste Guide for Hospitals",
+                note: "Follow your hospital's local biomedical waste protocol. Informational guide only.",
+                tipsHeading: "💡 5 Safe Habits in Healthcare",
+                cards: [
+                    ["🛏️", "Wards & ICU", "Dressings, gloves, IV tubing and packs.", "Segregate immediately at point of generation."],
+                    ["🩺", "Operation Theatre", "Surgical consumables and sharps.", "Sharps go straight into puncture-proof containers; never recap."],
+                    ["🧪", "Laboratory", "Vials, slides and treated cultures.", "Follow lab biosafety and autoclaving rules."],
+                    ["💊", "Pharmacy", "Expired medicines and cartons.", "Use authorised biomedical/pharmacy return streams."]
+                ],
+                tips: ["Do not throw bandages, cotton swabs, or syringes around.", "Ask a nurse or staff member if unsure.", "Never recap or bend used needles.", "Keep contaminated gloves in the Red Bin.", "Wash hands after handling waste."]
+            },
+            mall: {
+                heading: "🌆 Smart Waste Guide for Public Spaces",
+                note: "Municipal rules vary by city; always check bin signage.",
+                tipsHeading: "💡 5 Eco Habits for Public Places",
+                cards: [
+                    ["🛣️", "Streets", "Wrappers, flyers and bottles.", "Keep drains clear and use labelled bins."],
+                    ["🌳", "Parks", "Leaves, picnic scraps and textiles.", "Compost leaves where supported."],
+                    ["🛍️", "Markets", "Produce trimmings and crates.", "Keep wet market scraps separate."],
+                    ["🚌", "Transit Hubs", "Tickets, cups and masks.", "Dispose in designated receptacles."],
+                    ["🚾", "Washrooms (WC)", "Sanitary items, tissues, wipes and empty bottles.", "Wrap separately and drop in the covered bin — never flush."]
+                ],
+                tips: ["Wrap hygiene items separately and never flush.", "Ask before tossing unfamiliar waste.", "Carry a reusable bottle.", "Keep storm drains clear.", "Leave parks spotless."]
+            },
+            other: {
+                heading: "🌏 Smart Waste Guide for Other Places",
+                note: "Always follow local hazardous, dining and agricultural rules.",
+                tipsHeading: "💡 5 Eco Habits Anywhere",
+                cards: [
+                    ["🌾", "Farming & Agro", "Crop residue, sacks and containers.", "Compost plant residue; return chemical containers to authorised centres."],
+                    ["🍽️", "Dining & Events", "Leftovers, plates and garlands.", "Separate compostable food from packaging; prioritise reuse."],
+                    ["🧥", "Textiles", "Discarded fabrics and uniforms.", "Route to textile recyclers."],
+                    ["🏕️", "Travel & Transit", "Wrappers, bottles and travel waste.", "Carry waste back to proper facilities."]
+                ],
+                tips: ["Pack out all trail waste.", "Separate dining leftovers from dry packaging.", "Isolate hazardous agro-containers.", "Prefer reusable tableware.", "Support local recyclers."]
+            }
+        },
+        schoolCards: [
+            ["📚", "Classrooms", "Used worksheets, newspaper, stationery and wrappers.", "Keep clean paper separate, reuse one-sided sheets and sort dry items into the dry bin."],
+            ["🍎", "Canteen", "Fruit peels, leftover food, napkins and packaging.", "Put suitable food scraps in wet-waste collection and keep clean packaging separate."],
+            ["🧪", "Laboratories", "Paper, clean packaging and special laboratory waste.", "Never mix chemical, biological, broken-glass or laboratory waste with ordinary bins."],
+            ["🌳", "Playground & Garden", "Dry leaves, grass clippings, snack wrappers and drink bottles.", "Collect garden waste separately for composting and keep litter out of drains."]
+        ],
+        categoryCards: [
+            ["🍃", "Organic / Wet", "Food, compost & plant waste"],
+            ["📄", "Paper & Shreds", "Sheets, shreddings & fibre"],
+            ["📦", "Cardboard", "Boxes and packaging"],
+            ["🥤", "Plastic", "Bottles and containers"],
+            ["🧥", "Textile", "Fabric, clothes & scraps"],
+            ["🥫", "Metal & Glass", "Cans, jars & bottles"]
+        ]
+    },
+    "hi-IN": {
+        navHome: "होम", navCategories: "श्रेणियाँ", navAbout: "परिचय",
+        voiceLabel: "आवाज़", voiceFemale: "महिला", voiceMale: "पुरुष", langLabel: "भाषा",
+        heroTitle: "हर निपटान को एक समझदार फ़ैसला बनाएं।",
+        heroSub: "कचरे को पहचानने, समझने और सही तरीके से अलग करने में मदद करने वाला सहायक।",
+        eyebrow: "✦ अपनी दुनिया जानें ✦",
+        worldTitle: "हर जगह की अपनी भूमिका है।",
+        worldSub: "अलग जगहें। अलग कचरा। एक बेहतर ग्रह।",
+        homeTitle: "हरित घर", homeDesc: "साफ़ और हरे घर के लिए आसान रोज़मर्रा की छंटाई।",
+        schoolTitle: "इको अकादमी", schoolDesc: "बच्चों के लिए अंतहीन कचरा छंटाई अभ्यास।",
+        officeTitle: "स्मार्ट ऑफिस", officeDesc: "कागज़, कतरन और ज़िम्मेदार रीसाइक्लिंग के अलग हिस्से।",
+        hospitalTitle: "स्वास्थ्य से आगे", hospitalDesc: "सुरक्षित बायोमेडिकल और स्वच्छता निपटान मार्गदर्शन।",
+        mallTitle: "शहर और सार्वजनिक स्थान", mallDesc: "सड़कों, पार्कों और साझा जगहों के लिए मार्गदर्शन।",
+        otherTitle: "सीमाओं से परे", otherDesc: "भोजन, खेती, यात्रा, कपड़े और विशेष निपटान।",
+        btnStepInside: "अंदर चलें ↗", btnLetsPlay: "खेलें! ↗", btnExplore: "देखें ↗",
+        btnLearnMore: "और जानें ↗", btnDiscover: "खोजें ↗", btnDiscoverMore: "और खोजें ↗",
+        worldFooter: "छोटे कदम। समझदार छंटाई। बेहतर कल।",
+        uploadTitle: "♻️ अपना कचरा पहचानें", uploadDesc: "AI से विश्लेषण करने के लिए फ़ोटो अपलोड करें।",
+        analyseBtn: "कचरे का विश्लेषण करें", selectImageMsg: "शुरू करने के लिए छवि चुनें।",
+        scannerTitle: "📷 लाइव कचरा स्कैनर", scannerDesc: "कैमरे के सामने वस्तु रखें और स्कैन करें!",
+        startCameraBtn: "कैमरा चालू करें", captureBtn: "फ़ोटो लें और पहचानें", cameraStartMsg: "शुरू करने के लिए कैमरा चालू करें।",
+        resultsTitle: "विश्लेषण परिणाम", manualTitle: "क्या श्रेणी सही नहीं है?",
+        manualDesc: "आप सुझाई गई श्रेणी को मैन्युअल रूप से बदल सकते हैं।", guidanceBtn: "निपटान मार्गदर्शन दिखाएं",
+        categoriesTitle: "कचरा श्रेणियाँ", aboutTitle: "SORTEX AI के बारे में",
+        aboutP1: "SORTEX AI छवि पहचान, प्राकृतिक आवाज़ और आसान सुझावों से कचरा छंटाई को सरल बनाता है।",
+        aboutP2: "हमारा लक्ष्य कचरा प्रबंधन को आसान और समझदार बनाना है।",
+        footerText: "SORTEX AI | स्मार्ट कचरा प्रबंधन परियोजना",
+        schoolWelcome: "इको अकादमी में आपका स्वागत है!",
+        schoolSub: "स्कूल की छोटी आदतें बड़ा बदलाव लाती हैं। पूछें, सुनें और इको चैंप बनें!",
+        schoolTagline: "🌱 सीखें • खेलें • बचाएं", startChallengeBtn: "इको चैलेंज शुरू करें! 🎮",
+        backHomeBtn: "← होम पर वापस", schoolGuideTitle: "🏫 स्कूलों के लिए स्मार्ट कचरा गाइड",
+        schoolGuideDesc: "स्कूल के अलग हिस्सों में अलग कचरा होता है। इसे सही तरह अलग करें।",
+        knowBinsTitle: "🗑️ अपने कचरे के डिब्बे जानें", askBuddyTitle: "💬 SORTEX बडी से पूछें (लिखें या बोलें!)",
+        askBuddyDesc: "पेंसिल, केले का छिलका या प्रिंटर? पूछें और सुनने के लिए 'ज़ोर से पढ़ें' दबाएं।",
+        askSortexBtn: "पूछें", speakBtn: "🎤 बोलें", readAloudBtn: "🔊 ज़ोर से पढ़ें",
+        endlessTitle: "🎯 अंतहीन इको अकादमी चैलेंज", endlessDesc: "जब तक आप चाहें सवाल चलते रहेंगे!",
+        nextQuestionBtn: "अगला सवाल ➜", stopBtn: "रोकें ✋", restartBtn: "फिर शुरू करें ↻",
+        homeSpeech: "नमस्ते! क्या आप अपने घर को चमकाने के लिए तैयार हैं?",
+        schoolSpeech: "नमस्ते चैंप! आज आप क्या छांटना चाहेंगे?",
+        mallSpeech: "नमस्ते! आज हम किस डिब्बे का इस्तेमाल कर रहे हैं?",
+        officeSpeech: "नमस्ते! हर हिस्से को साफ़ रखें।",
+        hospitalSpeech: "हर जगह शांत और सुरक्षित कचरा विभाजन।",
+        otherSpeech: "नमस्ते! क्या आप खेत, भोजन या यात्रा के बारे में देख रहे हैं?",
+        commonWasteLbl: "आम कचरा:", goodPracticeLbl: "सही तरीका:",
+        whyLabel: "क्यों?", nextStepLabel: "अगला कदम?",
+        winPrefix: "वाह! बहुत बढ़िया कोशिश!", wrongPrefix: "ओह नहीं, यह बिल्कुल सही नहीं है।",
+        wetBin: "गीला कचरा", dryBin: "सूखा कचरा", textileBin: "कपड़ा कचरा", rejectBin: "अस्वीकृत कचरा",
+        wetNote: "खाना, छिलके और पौधों का कचरा",
+        dryNote: "साफ़ कागज़, गत्ता, प्लास्टिक, धातु और काँच",
+        textileNote: "सूखे कपड़े और कतरन",
+        rejectNote: "गैर-पुनर्चक्रणीय और स्वच्छता कचरा",
+        sensorTitle: "AI कैमरा सेंसर",
+        sensorDesc: "वस्तु पहचानने और सही डिब्बा चुनने के लिए फ़ोटो अपलोड करें या कैमरा चलाएं।",
+        sensorReady: "स्कैन के लिए तैयार — फ़ोटो अपलोड करें या कैमरा चालू करें।",
+        envAreas: {
+            home: {
+                heading: "🏠 घरों के लिए स्मार्ट कचरा गाइड",
+                note: "डिब्बों के रंग स्थानीय नियमों के अनुसार बदल सकते हैं।",
+                tipsHeading: "💡 घर के लिए 5 अच्छी आदतें",
+                cards: [
+                    ["🍳", "रसोई", "छिलके, बचा खाना और पैकेजिंग।", "गीला कचरा खाद में डालें; सूखा पैकेट धोकर रखें।"],
+                    ["✏️", "पढ़ाई और डेस्क", "स्टेशनरी, कॉपी, कागज़ और रैपर।", "सूखी चीज़ों को गीले डिब्बे से दूर रखें।"],
+                    ["🧥", "अलमारी और लिविंग", "पुराने कपड़े, गत्ते और चार्जर।", "कपड़े रीसायकल करें; ई-कचरा अधिकृत केंद्र दें।"],
+                    ["🌿", "बगीचा और बालकनी", "पत्ते, कतरन और गमले।", "पत्तों की खाद बनाएं।"]
+                ],
+                tips: ["रसोई के कचरे की खाद बनाएं।", "सूखा और गीला डिब्बा अलग रखें।", "पैकेट धोकर सुखाएं।", "स्वच्छता कचरा लपेटकर डालें; फ्लश न करें।", "ई-कचरा अधिकृत केंद्र को दें।"]
+            },
+            office: {
+                heading: "🏢 दफ़्तरों के लिए स्मार्ट कचरा गाइड",
+                note: "कतरे हुए कागज़ के लिए अलग थैली रखें।",
+                tipsHeading: "💡 दफ़्तर के लिए 5 अच्छी आदतें",
+                cards: [
+                    ["📄", "कागज़ स्टेशन", "साफ़ शीट, प्रिंटआउट और लिफ़ाफ़े।", "पूरे कागज़ सूखे रखें।"],
+                    ["🧺", "कतरन विभाग", "कटे हुए कागज़ की पट्टियाँ।", "अलग थैली में भरकर रीसायकल भेजें।"],
+                    ["☕", "पैंट्री", "चाय पत्ती, कॉफ़ी और कप।", "गीले अवशेष अलग रखें।"],
+                    ["🔌", "आईटी रूम", "प्रिंटर, केबल, बैटरी और टोनर।", "अधिकृत ई-कचरा केंद्र भेजें।"]
+                ],
+                tips: ["कतरन अलग बैग में रखें।", "एकतरफ़ा कागज़ दोबारा इस्तेमाल करें।", "अपना कप रखें।", "कागज़ में खाना न डालें।", "ई-कचरा पिकअप दर्ज करें।"]
+            },
+            hospital: {
+                heading: "🏥 अस्पतालों के लिए स्मार्ट कचरा गाइड",
+                note: "अस्पताल के बायोमेडिकल नियमों का पालन करें।",
+                tipsHeading: "💡 स्वास्थ्य क्षेत्र में 5 सुरक्षित आदतें",
+                cards: [
+                    ["🛏️", "वार्ड और आईसीयू", "पट्टियाँ, दस्ताने, ट्यूबिंग।", "वहीं तुरंत अलग करें।"],
+                    ["🩺", "ऑपरेशन थिएटर", "सुइयाँ और शार्प्स।", "सीधे पंचर-प्रूफ़ डिब्बे में डालें।"],
+                    ["🧪", "प्रयोगशाला", "शीशियाँ और नमूने।", "जैव-सुरक्षा नियमों का पालन करें।"],
+                    ["💊", "फ़ार्मेसी", "एक्सपायर दवाइयाँ।", "अधिकृत वापसी माध्यम से भेजें।"]
+                ],
+                tips: ["पट्टियाँ या सुइयाँ इधर-उधर न फेंकें।", "संदेह हो तो नर्स या स्टाफ़ से पूछें।", "सुई को दोबारा ढकें या मोड़ें नहीं।", "दस्ताने लाल डिब्बे में डालें।", "हाथ ज़रूर धोएं।"]
+            },
+            mall: {
+                heading: "🌆 सार्वजनिक स्थानों के लिए स्मार्ट कचरा गाइड",
+                note: "शहर के नियमों के अनुसार डिब्बे के चिह्न देखें।",
+                tipsHeading: "💡 सार्वजनिक जगहों के लिए 5 आदतें",
+                cards: [
+                    ["🛣️", "सड़कें", "रैपर, पर्चे और बोतलें।", "नालियाँ साफ़ रखें।"],
+                    ["🌳", "पार्क", "पत्ते और खाने के अवशेष।", "जहाँ संभव हो खाद बनाएं।"],
+                    ["🛍️", "बाज़ार", "सब्ज़ी की कतरन और क्रेट।", "गीला कचरा अलग रखें।"],
+                    ["🚌", "स्टेशन / बस अड्डा", "टिकट, कप और मास्क।", "निर्धारित डिब्बे में डालें।"],
+                    ["🚾", "शौचालय", "सैनिटरी पैड, टिश्यू और बोतलें।", "लपेटकर ढके डिब्बे में डालें — फ्लश न करें।"]
+                ],
+                tips: ["स्वच्छता कचरा लपेटकर डालें।", "अनजान कचरे के लिए पूछें।", "अपनी बोतल साथ रखें।", "नालियाँ जाम न होने दें।", "पार्क साफ़ रखें।"]
+            },
+            other: {
+                heading: "🌏 अन्य स्थानों के लिए स्मार्ट कचरा गाइड",
+                note: "स्थानीय कृषि और रासायनिक नियमों का पालन करें।",
+                tipsHeading: "💡 कहीं भी 5 अच्छी आदतें",
+                cards: [
+                    ["🌾", "खेती", "फ़सल अवशेष और थैलियाँ।", "पौधों की खाद बनाएं; रसायन केंद्र को दें।"],
+                    ["🍽️", "भोजन और कार्यक्रम", "बचा खाना और मालाएँ।", "खाना और पैकेजिंग अलग करें।"],
+                    ["🧥", "कपड़े", "पुराने कपड़े और वर्दी।", "टेक्सटाइल रीसायकलर को भेजें।"],
+                    ["🏕️", "यात्रा", "रैपर और बोतलें।", "कचरा साथ ले जाकर सही जगह डालें।"]
+                ],
+                tips: ["यात्रा का कचरा साथ रखें।", "खाना और सूखा पैकेट अलग करें।", "रासायनिक डिब्बे अलग रखें।", "दोबारा इस्तेमाल होने वाले बर्तन चुनें।", "स्थानीय रीसायकलर को सहयोग दें।"]
+            }
+        },
+        schoolCards: [
+            ["📚", "कक्षाएँ", "वर्कशीट, अख़बार, स्टेशनरी और रैपर।", "साफ़ कागज़ अलग रखें और सूखा कचरा सूखे डिब्बे में डालें।"],
+            ["🍎", "कैंटीन", "फलों के छिलके, बचा खाना और पैकेट।", "खाना गीले डिब्बे में और साफ़ पैकेट अलग रखें।"],
+            ["🧪", "प्रयोगशाला", "कागज़ और विशेष लैब कचरा।", "रासायनिक या काँच का कचरा सामान्य डिब्बे में न डालें।"],
+            ["🌳", "खेल का मैदान", "सूखे पत्ते, घास और बोतलें।", "पत्तों की खाद बनाएं और नालियाँ साफ़ रखें।"]
+        ],
+        categoryCards: [
+            ["🍃", "गीला / जैविक", "खाना, खाद और पौधे"],
+            ["📄", "कागज़ और कतरन", "शीट और कटे कागज़"],
+            ["📦", "गत्ता", "डिब्बे और पैकेजिंग"],
+            ["🥤", "प्लास्टिक", "बोतलें और डिब्बे"],
+            ["🧥", "कपड़ा", "कपड़े और कतरन"],
+            ["🥫", "धातु और काँच", "कैन, जार और बोतलें"]
+        ]
+    },
+    "kn-IN": {
+        navHome: "ಮುಖಪುಟ", navCategories: "ವರ್ಗಗಳು", navAbout: "ಮಾಹಿತಿ",
+        voiceLabel: "ಧ್ವನಿ", voiceFemale: "ಮಹಿಳೆ", voiceMale: "ಪುರುಷ", langLabel: "ಭಾಷೆ",
+        heroTitle: "ಪ್ರತಿ ವಿಲೇವಾರಿಯನ್ನೂ ಬುದ್ಧಿವಂತ ನಿರ್ಧಾರವನ್ನಾಗಿ ಮಾಡಿ.",
+        heroSub: "ತ್ಯಾಜ್ಯವನ್ನು ಗುರುತಿಸಲು ಮತ್ತು ಸರಿಯಾಗಿ ವಿಂಗಡಿಸಲು ಸಹಾಯ ಮಾಡುವ ಸಹಾಯಕ.",
+        eyebrow: "✦ ನಿಮ್ಮ ಜಗತ್ತನ್ನು ಅರಿಯಿರಿ ✦",
+        worldTitle: "ಪ್ರತಿ ಸ್ಥಳಕ್ಕೂ ಒಂದು ಪಾತ್ರವಿದೆ.",
+        worldSub: "ವಿಭಿನ್ನ ಸ್ಥಳಗಳು. ವಿಭಿನ್ನ ತ್ಯಾಜ್ಯ. ಉತ್ತಮ ಭೂಮಿ.",
+        homeTitle: "ಹಸಿರು ಮನೆ", homeDesc: "ಸ್ವಚ್ಛ ಮನೆಗಾಗಿ ಸರಳ ದೈನಂದಿನ ತ್ಯಾಜ್ಯ ವಿಂಗಡಣೆ.",
+        schoolTitle: "ಇಕೋ ಅಕಾಡೆಮಿ", schoolDesc: "ಮಕ್ಕಳಿಗಾಗಿ ನಿಲ್ಲದ ತ್ಯಾಜ್ಯ ವಿಂಗಡಣೆ ಅಭ್ಯಾಸ.",
+        officeTitle: "ಸ್ಮಾರ್ಟ್ ಕಚೇರಿ", officeDesc: "ಕಾಗದ, ಚೂರುಗಳು ಮತ್ತು ಮರುಬಳಕೆಗೆ ಪ್ರತ್ಯೇಕ ವಿಭಾಗಗಳು.",
+        hospitalTitle: "ಆರೋಗ್ಯ ಮೀರಿದ ಕಾಳಜಿ", hospitalDesc: "ಸುರಕ್ಷಿತ ವೈದ್ಯಕೀಯ ಮತ್ತು ನೈರ್ಮಲ್ಯ ವಿಲೇವಾರಿ ಮಾರ್ಗದರ್ಶನ.",
+        mallTitle: "ನಗರ ಮತ್ತು ಸಾರ್ವಜನಿಕ ಸ್ಥಳಗಳು", mallDesc: "ರಸ್ತೆ, ಉದ್ಯಾನವನ ಮತ್ತು ಸಾರ್ವಜನಿಕ ಸ್ಥಳಗಳ ಮಾರ್ಗದರ್ಶನ.",
+        otherTitle: "ಮಿತಿಯಾಚೆಗೆ", otherDesc: "ಊಟ, ಕೃಷಿ, ಪ್ರಯಾಣ, ಬಟ್ಟೆ ಮತ್ತು ವಿಶೇಷ ವಿಲೇವಾರಿ.",
+        btnStepInside: "ಒಳಗೆ ಬನ್ನಿ ↗", btnLetsPlay: "ಆಡೋಣ! ↗", btnExplore: "ಅನ್ವೇಷಿಸಿ ↗",
+        btnLearnMore: "ಇನ್ನಷ್ಟು ತಿಳಿಯಿರಿ ↗", btnDiscover: "ಕಂಡುಹಿಡಿಯಿರಿ ↗", btnDiscoverMore: "ಇನ್ನಷ್ಟು ಅರಿಯಿರಿ ↗",
+        worldFooter: "ಚಿಕ್ಕ ಹೆಜ್ಜೆಗಳು. ಬುದ್ಧಿವಂತ ವಿಂಗಡಣೆ. ಉತ್ತಮ ನಾಳೆ.",
+        uploadTitle: "♻️ ನಿಮ್ಮ ತ್ಯಾಜ್ಯವನ್ನು ಗುರುತಿಸಿ", uploadDesc: "AI ಮೂಲಕ ವಿಶ್ಲೇಷಿಸಲು ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ.",
+        analyseBtn: "ತ್ಯಾಜ್ಯ ವಿಶ್ಲೇಷಿಸಿ", selectImageMsg: "ಪ್ರಾರಂಭಿಸಲು ಚಿತ್ರವನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
+        scannerTitle: "📷 ಲೈವ್ ತ್ಯಾಜ್ಯ ಸ್ಕ್ಯಾನರ್", scannerDesc: "ಕ್ಯಾಮೆರಾ ಮುಂದೆ ವಸ್ತುವನ್ನು ತೋರಿಸಿ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ!",
+        startCameraBtn: "ಕ್ಯಾಮೆರಾ ಆನ್ ಮಾಡಿ", captureBtn: "ಸೆರೆಹಿಡಿಯಿರಿ ಮತ್ತು ಗುರುತಿಸಿ", cameraStartMsg: "ಪ್ರಾರಂಭಿಸಲು ಕ್ಯಾಮೆರಾ ಆನ್ ಮಾಡಿ.",
+        resultsTitle: "ವಿಶ್ಲೇಷಣೆ ಫಲಿತಾಂಶಗಳು", manualTitle: "ವರ್ಗ ಸರಿಯಿಲ್ಲವೇ?",
+        manualDesc: "ಸೂಚಿಸಿದ ವರ್ಗವನ್ನು ನೀವೇ ಸರಿಪಡಿಸಬಹುದು.", guidanceBtn: "ವಿಲೇವಾರಿ ಮಾರ್ಗದರ್ಶನ ತೋರಿಸಿ",
+        categoriesTitle: "ತ್ಯಾಜ್ಯ ವರ್ಗಗಳು", aboutTitle: "SORTEX AI ಬಗ್ಗೆ",
+        aboutP1: "SORTEX AI ಚಿತ್ರ ಗುರುತಿಸುವಿಕೆ ಮತ್ತು ಧ್ವನಿ ಮಾರ್ಗದರ್ಶನದ ಮೂಲಕ ತ್ಯಾಜ್ಯ ವಿಂಗಡಣೆಯನ್ನು ಸುಲಭಗೊಳಿಸುತ್ತದೆ.",
+        aboutP2: "ತ್ಯಾಜ್ಯ ನಿರ್ವಹಣೆಯನ್ನು ಸರಳ ಮತ್ತು ಅರ್ಥವಾಗುವಂತೆ ಮಾಡುವುದು ನಮ್ಮ ಗುರಿ.",
+        footerText: "SORTEX AI | ಸ್ಮಾರ್ಟ್ ತ್ಯಾಜ್ಯ ನಿರ್ವಹಣಾ ಯೋಜನೆ",
+        schoolWelcome: "ಇಕೋ ಅಕಾಡೆಮಿಗೆ ಸ್ವಾಗತ!",
+        schoolSub: "ಶಾಲೆಯ ಚಿಕ್ಕ ಅಭ್ಯಾಸಗಳು ದೊಡ್ಡ ಬದಲಾವಣೆ ತರುತ್ತವೆ. ಕೇಳಿ, ಕಲಿಯಿರಿ!",
+        schoolTagline: "🌱 ಕಲಿಯಿರಿ • ಆಡಿ • ರಕ್ಷಿಸಿ", startChallengeBtn: "ಇಕೋ ಸವಾಲು ಆರಂಭಿಸಿ! 🎮",
+        backHomeBtn: "← ಮುಖಪುಟಕ್ಕೆ", schoolGuideTitle: "🏫 ಶಾಲೆಗಳಿಗಾಗಿ ಸ್ಮಾರ್ಟ್ ತ್ಯಾಜ್ಯ ಮಾರ್ಗದರ್ಶಿ",
+        schoolGuideDesc: "ಶಾಲೆಯ ವಿಭಿನ್ನ ಭಾಗಗಳಲ್ಲಿ ವಿಭಿನ್ನ ತ್ಯಾಜ್ಯ ಇರುತ್ತದೆ.",
+        knowBinsTitle: "🗑️ ನಿಮ್ಮ ತ್ಯಾಜ್ಯ ಬುಟ್ಟಿಗಳನ್ನು ತಿಳಿಯಿರಿ", askBuddyTitle: "💬 SORTEX ಬಡಿಯನ್ನು ಕೇಳಿ (ಬರೆಯಿರಿ ಅಥವಾ ಮಾತನಾಡಿ!)",
+        askBuddyDesc: "ಪೆನ್ಸಿಲ್, ಬಾಳೆಹಣ್ಣಿನ ಸಿಪ್ಪೆ ಅಥವಾ ಪ್ರಿಂಟರ್? ಕೇಳಿ, ಓದಲು 'ಗಟ್ಟಿಯಾಗಿ ಓದು' ಒತ್ತಿ.",
+        askSortexBtn: "ಕೇಳಿ", speakBtn: "🎤 ಮಾತನಾಡಿ", readAloudBtn: "🔊 ಗಟ್ಟಿಯಾಗಿ ಓದು",
+        endlessTitle: "🎯 ನಿಲ್ಲದ ಇಕೋ ಅಕಾಡೆಮಿ ಸವಾಲು", endlessDesc: "ನೀವು ನಿಲ್ಲಿಸುವವರೆಗೂ ಪ್ರಶ್ನೆಗಳು ಮುಂದುವರಿಯುತ್ತವೆ!",
+        nextQuestionBtn: "ಮುಂದಿನ ಪ್ರಶ್ನೆ ➜", stopBtn: "ನಿಲ್ಲಿಸಿ ✋", restartBtn: "ಮರುಆರಂಭಿಸಿ ↻",
+        homeSpeech: "ನಮಸ್ಕಾರ! ನಿಮ್ಮ ಮನೆಯನ್ನು ಸ್ವಚ್ಛವಾಗಿಡಲು ಸಿದ್ಧರೇ?",
+        schoolSpeech: "ನಮಸ್ಕಾರ ಚಾಂಪ್! ಇಂದು ಏನನ್ನು ವಿಂಗಡಿಸೋಣ?",
+        mallSpeech: "ನಮಸ್ಕಾರ! ಇಂದು ಯಾವ ಬುಟ್ಟಿಯನ್ನು ಬಳಸೋಣ?",
+        officeSpeech: "ನಮಸ್ಕಾರ! ಪ್ರತಿ ವಿಭಾಗವನ್ನು ಸ್ವಚ್ಛವಾಗಿಡೋಣ.",
+        hospitalSpeech: "ಪ್ರತಿ ಹಂತದಲ್ಲೂ ಸುರಕ್ಷಿತ ತ್ಯಾಜ್ಯ ವಿಂಗಡಣೆ.",
+        otherSpeech: "ನಮಸ್ಕಾರ! ಕೃಷಿ, ಊಟ ಅಥವಾ ಪ್ರಯಾಣದ ಬಗ್ಗೆ ನೋಡುತ್ತಿದ್ದೀರಾ?",
+        commonWasteLbl: "ಸಾಮಾನ್ಯ ತ್ಯಾಜ್ಯ:", goodPracticeLbl: "ಉತ್ತಮ ಕ್ರಮ:",
+        whyLabel: "ಏಕೆ?", nextStepLabel: "ಮುಂದಿನ ಹಂತ?",
+        winPrefix: "ವಾವ್! ತುಂಬಾ ಒಳ್ಳೆಯ ಪ್ರಯತ್ನ!", wrongPrefix: "ಅಯ್ಯೋ, ಇದು ಸರಿಯಲ್ಲ.",
+        wetBin: "ಹಸಿ ತ್ಯಾಜ್ಯ", dryBin: "ಒಣ ತ್ಯಾಜ್ಯ", textileBin: "ಬಟ್ಟೆ ತ್ಯಾಜ್ಯ", rejectBin: "ತಿರಸ್ಕೃತ ತ್ಯಾಜ್ಯ",
+        wetNote: "ಆಹಾರದ ಉಳಿಕೆ, ಸಿಪ್ಪೆ ಮತ್ತು ಸಸ್ಯ ತ್ಯಾಜ್ಯ",
+        dryNote: "ಸ್ವಚ್ಛ ಕಾಗದ, ರಟ್ಟು, ಪ್ಲಾಸ್ಟಿಕ್, ಲೋಹ ಮತ್ತು ಗಾಜು",
+        textileNote: "ಒಣ ಬಟ್ಟೆ ಮತ್ತು ಚೂರುಗಳು",
+        rejectNote: "ಮರುಬಳಕೆಯಾಗದ ಮತ್ತು ನೈರ್ಮಲ್ಯ ತ್ಯಾಜ್ಯ",
+        sensorTitle: "AI ಕ್ಯಾಮೆರಾ ಸೆನ್ಸರ್",
+        sensorDesc: "ವಸ್ತುವನ್ನು ಗುರುತಿಸಲು ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ ಅಥವಾ ಕ್ಯಾಮೆರಾ ಬಳಸಿ.",
+        sensorReady: "ಸ್ಕ್ಯಾನ್‌ಗೆ ಸಿದ್ಧ — ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ ಅಥವಾ ಕ್ಯಾಮೆರಾ ಆನ್ ಮಾಡಿ.",
+        envAreas: {
+            home: {
+                heading: "🏠 ಮನೆಗಳಿಗಾಗಿ ಸ್ಮಾರ್ಟ್ ತ್ಯಾಜ್ಯ ಮಾರ್ಗದರ್ಶಿ",
+                note: "ಸ್ಥಳೀಯ ನಿಯಮಗಳಂತೆ ಬುಟ್ಟಿಯ ಬಣ್ಣ ಬದಲಾಗಬಹುದು.",
+                tipsHeading: "💡 ಮನೆಗೆ 5 ಪರಿಸರ ಅಭ್ಯಾಸಗಳು",
+                cards: [
+                    ["🍳", "ಅಡುಗೆಮನೆ", "ಸಿಪ್ಪೆಗಳು, ಉಳಿಕೆ ಆಹಾರ ಮತ್ತು ಪ್ಯಾಕೇಜಿಂಗ್.", "ಹಸಿ ತ್ಯಾಜ್ಯವನ್ನು ಗೊಬ್ಬರಕ್ಕೆ ಹಾಕಿ; ಒಣ ಪ್ಯಾಕೆಟ್ ತೊಳೆಯಿರಿ."],
+                    ["✏️", "ಅಧ್ಯಯನ ಕೊಠಡಿ", "ಲೇಖನ ಸಾಮಗ್ರಿ, ನೋಟ್‌ಬುಕ್, ಕಾಗದ.", "ಒಣ ವಸ್ತುಗಳನ್ನು ಹಸಿ ಬುಟ್ಟಿಯಿಂದ ದೂರವಿಡಿ."],
+                    ["🧥", "ಕಪಾಟು ಮತ್ತು ಹಾಲ್", "ಹಳೆಯ ಬಟ್ಟೆ, ರಟ್ಟು ಮತ್ತು ಚಾರ್ಜರ್.", "ಬಟ್ಟೆ ಮರುಬಳಕೆ ಮಾಡಿ; ಇ-ತ್ಯಾಜ್ಯ ಅಧಿಕೃತ ಕೇಂದ್ರಕ್ಕೆ ನೀಡಿ."],
+                    ["🌿", "ತೋಟ ಮತ್ತು ಬಾಲ್ಕನಿ", "ಎಲೆಗಳು, ಕತ್ತರಿಸಿದ ಭಾಗಗಳು.", "ಎಲೆಗಳಿಂದ ಗೊಬ್ಬರ ತಯಾರಿಸಿ."]
+                ],
+                tips: ["ಅಡುಗೆಮನೆ ತ್ಯಾಜ್ಯದಿಂದ ಗೊಬ್ಬರ ಮಾಡಿ.", "ಹಸಿ ಮತ್ತು ಒಣ ಬುಟ್ಟಿ ಪ್ರತ್ಯೇಕವಿಡಿ.", "ಪ್ಯಾಕೆಟ್ ತೊಳೆದು ಒಣಗಿಸಿ.", "ನೈರ್ಮಲ್ಯ ತ್ಯಾಜ್ಯ ಸುತ್ತಿ ಹಾಕಿ; ಫ್ಲಶ್ ಮಾಡಬೇಡಿ.", "ಇ-ತ್ಯಾಜ್ಯವನ್ನು ಅಧಿಕೃತ ಕೇಂದ್ರಕ್ಕೆ ನೀಡಿ."]
+            },
+            office: {
+                heading: "🏢 ಕಚೇರಿಗಳಿಗಾಗಿ ಸ್ಮಾರ್ಟ್ ತ್ಯಾಜ್ಯ ಮಾರ್ಗದರ್ಶಿ",
+                note: "ಚೂರು ಮಾಡಿದ ಕಾಗದಕ್ಕೆ ಪ್ರತ್ಯೇಕ ಚೀಲ ಬಳಸಿ.",
+                tipsHeading: "💡 ಕಚೇರಿಗೆ 5 ಪರಿಸರ ಅಭ್ಯಾಸಗಳು",
+                cards: [
+                    ["📄", "ಕಾಗದ ವಿಭಾಗ", "ಸ್ವಚ್ಛ ಹಾಳೆಗಳು, ಲಕೋಟೆಗಳು.", "ಕಾಗದವನ್ನು ಒಣಗಿರಿಸಿ."],
+                    ["🧺", "ಚೂರು ವಿಭಾಗ", "ಕತ್ತರಿಸಿದ ಕಾಗದದ ಪಟ್ಟಿಗಳು.", "ಪ್ರತ್ಯೇಕ ಚೀಲದಲ್ಲಿ ಮರುಬಳಕೆಗೆ ಕಳುಹಿಸಿ."],
+                    ["☕", "ಪ್ಯಾಂಟ್ರಿ", "ಚಹಾ ಎಲೆ, ಕಾಫಿ ಮತ್ತು ಕಪ್.", "ಹಸಿ ಅವಶೇಷ ಪ್ರತ್ಯೇಕಿಸಿ."],
+                    ["🔌", "ಐಟಿ ವಿಭಾಗ", "ಪ್ರಿಂಟರ್, ಕೇಬಲ್, ಬ್ಯಾಟರಿ.", "ಅಧಿಕೃತ ಇ-ತ್ಯಾಜ್ಯ ಕೇಂದ್ರಕ್ಕೆ ಕಳುಹಿಸಿ."]
+                ],
+                tips: ["ಚೂರು ಕಾಗದ ಪ್ರತ್ಯೇಕ ಚೀಲದಲ್ಲಿಡಿ.", "ಒಂದು ಬದಿ ಬರೆದ ಹಾಳೆ ಮರುಬಳಸಿ.", "ಸ್ವಂತ ಕಪ್ ಬಳಸಿ.", "ಕಾಗದದಲ್ಲಿ ಆಹಾರ ಹಾಕಬೇಡಿ.", "ಇ-ತ್ಯಾಜ್ಯ ಸಂಗ್ರಹ ದಾಖಲಿಸಿ."]
+            },
+            hospital: {
+                heading: "🏥 ಆಸ್ಪತ್ರೆಗಳಿಗಾಗಿ ಸ್ಮಾರ್ಟ್ ತ್ಯಾಜ್ಯ ಮಾರ್ಗದರ್ಶಿ",
+                note: "ಆಸ್ಪತ್ರೆಯ ಜೈವಿಕ ವೈದ್ಯಕೀಯ ನಿಯಮಗಳನ್ನು ಪಾಲಿಸಿ.",
+                tipsHeading: "💡 ಆರೋಗ್ಯ ಕ್ಷೇತ್ರದ 5 ಸುರಕ್ಷಿತ ಅಭ್ಯಾಸಗಳು",
+                cards: [
+                    ["🛏️", "ವಾರ್ಡ್ ಮತ್ತು ಐಸಿಯು", "ಬ್ಯಾಂಡೇಜ್, ಕೈಗವಸು, ಟ್ಯೂಬಿಂಗ್.", "ತಕ್ಷಣ ಸ್ಥಳದಲ್ಲೇ ವಿಂಗಡಿಸಿ."],
+                    ["🩺", "ಶಸ್ತ್ರಚಿಕಿತ್ಸಾ ಕೊಠಡಿ", "ಸೂಜಿಗಳು ಮತ್ತು ಚೂಪಾದ ವಸ್ತು.", "ನೇರವಾಗಿ ಸುರಕ್ಷಿತ ಡಬ್ಬದಲ್ಲಿ ಹಾಕಿ."],
+                    ["🧪", "ಪ್ರಯೋಗಾಲಯ", "ಬಾಟಲಿಗಳು ಮತ್ತು ಮಾದರಿಗಳು.", "ಸುರಕ್ಷತಾ ನಿಯಮ ಪಾಲಿಸಿ."],
+                    ["💊", "ಔಷಧಾಲಯ", "ಅವಧಿ ಮೀರಿದ ಔಷಧಗಳು.", "ಅಧಿಕೃತ ಕೇಂದ್ರಕ್ಕೆ ಕಳುಹಿಸಿ."]
+                ],
+                tips: ["ಬ್ಯಾಂಡೇಜ್ ಅಥವಾ ಸೂಜಿ ಹೊರಗೆ ಎಸೆಯಬೇಡಿ.", "ಸಂದೇಹವಿದ್ದರೆ ಸಿಬ್ಬಂದಿಯನ್ನು ಕೇಳಿ.", "ಸೂಜಿಯನ್ನು ಬಗ್ಗಿಸಬೇಡಿ.", "ಕೈಗವಸು ಕೆಂಪು ಬುಟ್ಟಿಯಲ್ಲಿ ಹಾಕಿ.", "ಕೈ ಚೆನ್ನಾಗಿ ತೊಳೆಯಿರಿ."]
+            },
+            mall: {
+                heading: "🌆 ಸಾರ್ವಜನಿಕ ಸ್ಥಳಗಳ ಮಾರ್ಗದರ್ಶಿ",
+                note: "ನಗರದ ನಿಯಮಗಳಂತೆ ಬುಟ್ಟಿಯ ಚಿಹ್ನೆ ನೋಡಿ.",
+                tipsHeading: "💡 ಸಾರ್ವಜನಿಕ ಸ್ಥಳಗಳ 5 ಅಭ್ಯಾಸಗಳು",
+                cards: [
+                    ["🛣️", "ರಸ್ತೆಗಳು", "ರ‍್ಯಾಪರ್, ಕರಪತ್ರ ಮತ್ತು ಬಾಟಲಿ.", "ಚರಂಡಿ ಸ್ವಚ್ಛವಾಗಿಡಿ."],
+                    ["🌳", "ಉದ್ಯಾನವನ", "ಎಲೆಗಳು ಮತ್ತು ತಿಂಡಿ ಉಳಿಕೆ.", "ಸಾಧ್ಯವಿರುವಲ್ಲಿ ಗೊಬ್ಬರ ಮಾಡಿ."],
+                    ["🛍️", "ಮಾರುಕಟ್ಟೆ", "ತರಕಾರಿ ಉಳಿಕೆ ಮತ್ತು ಬುಟ್ಟಿ.", "ಹಸಿ ತ್ಯಾಜ್ಯ ಪ್ರತ್ಯೇಕಿಸಿ."],
+                    ["🚌", "ನಿಲ್ದಾಣಗಳು", "ಟಿಕೆಟ್, ಕಪ್ ಮತ್ತು ಮಾಸ್ಕ್.", "ನಿಗದಿತ ಬುಟ್ಟಿಯಲ್ಲಿ ಹಾಕಿ."],
+                    ["🚾", "ಶೌಚಾಲಯ", "ಸ್ಯಾನಿಟರಿ ಪ್ಯಾಡ್, ಟಿಶ್ಯೂ, ಬಾಟಲಿ.", "ಸುತ್ತಿ ಮುಚ್ಚಿದ ಬುಟ್ಟಿಯಲ್ಲಿ ಹಾಕಿ — ಫ್ಲಶ್ ಮಾಡಬೇಡಿ."]
+                ],
+                tips: ["ನೈರ್ಮಲ್ಯ ತ್ಯಾಜ್ಯ ಸುತ್ತಿ ಹಾಕಿ.", "ಗೊಂದಲವಿದ್ದರೆ ಕೇಳಿ.", "ಸ್ವಂತ ಬಾಟಲಿ ತನ್ನಿ.", "ಚರಂಡಿ ಮುಚ್ಚದಂತೆ ನೋಡಿ.", "ಉದ್ಯಾನ ಸ್ವಚ್ಛವಾಗಿಡಿ."]
+            },
+            other: {
+                heading: "🌏 ಇತರ ಸ್ಥಳಗಳ ಮಾರ್ಗದರ್ಶಿ",
+                note: "ಸ್ಥಳೀಯ ಕೃಷಿ ಮತ್ತು ರಾಸಾಯನಿಕ ನಿಯಮ ಪಾಲಿಸಿ.",
+                tipsHeading: "💡 ಎಲ್ಲಿಯೂ 5 ಉತ್ತಮ ಅಭ್ಯಾಸಗಳು",
+                cards: [
+                    ["🌾", "ಕೃಷಿ", "ಬೆಳೆ ಅವಶೇಷ ಮತ್ತು ಚೀಲಗಳು.", "ಗೊಬ್ಬರ ಮಾಡಿ; ರಾಸಾಯನಿಕ ಡಬ್ಬ ಕೇಂದ್ರಕ್ಕೆ ನೀಡಿ."],
+                    ["🍽️", "ಊಟ ಮತ್ತು ಸಮಾರಂಭ", "ಉಳಿದ ಆಹಾರ ಮತ್ತು ಹೂಮಾಲೆ.", "ಆಹಾರ ಮತ್ತು ಪ್ಯಾಕೇಜಿಂಗ್ ಬೇರ್ಪಡಿಸಿ."],
+                    ["🧥", "ಬಟ್ಟೆಗಳು", "ಹಳೆಯ ಬಟ್ಟೆ ಮತ್ತು ಸಮವಸ್ತ್ರ.", "ಮರುಬಳಕೆ ಕೇಂದ್ರಕ್ಕೆ ಕಳುಹಿಸಿ."],
+                    ["🏕️", "ಪ್ರಯಾಣ", "ರ‍್ಯಾಪರ್ ಮತ್ತು ಬಾಟಲಿಗಳು.", "ತ್ಯಾಜ್ಯವನ್ನು ಸರಿಯಾದ ಸ್ಥಳಕ್ಕೆ ತನ್ನಿ."]
+                ],
+                tips: ["ಪ್ರಯಾಣದ ತ್ಯಾಜ್ಯ ಒಯ್ಯಿರಿ.", "ಆಹಾರ ಮತ್ತು ಒಣ ಪ್ಯಾಕೆಟ್ ಬೇರ್ಪಡಿಸಿ.", "ರಾಸಾಯನಿಕ ಡಬ್ಬ ಪ್ರತ್ಯೇಕಿಸಿ.", "ಮರುಬಳಕೆ ಪಾತ್ರೆ ಬಳಸಿ.", "ಸ್ಥಳೀಯ ಮರುಬಳಕೆದಾರರನ್ನು ಬೆಂಬಲಿಸಿ."]
+            }
+        },
+        schoolCards: [
+            ["📚", "ತರಗತಿಗಳು", "ವರ್ಕ್‌ಶೀಟ್, ಪತ್ರಿಕೆ, ಲೇಖನ ಸಾಮಗ್ರಿ.", "ಸ್ವಚ್ಛ ಕಾಗದ ಪ್ರತ್ಯೇಕಿಸಿ; ಒಣ ತ್ಯಾಜ್ಯ ಒಣ ಬುಟ್ಟಿಗೆ ಹಾಕಿ."],
+            ["🍎", "ಕ್ಯಾಂಟೀನ್", "ಹಣ್ಣಿನ ಸಿಪ್ಪೆ, ಉಳಿಕೆ ಆಹಾರ, ಪ್ಯಾಕೆಟ್.", "ಆಹಾರ ಹಸಿ ಬುಟ್ಟಿಗೆ; ಸ್ವಚ್ಛ ಪ್ಯಾಕೆಟ್ ಪ್ರತ್ಯೇಕಿಸಿ."],
+            ["🧪", "ಪ್ರಯೋಗಾಲಯ", "ಕಾಗದ ಮತ್ತು ವಿಶೇಷ ಲ್ಯಾಬ್ ತ್ಯಾಜ್ಯ.", "ರಾಸಾಯನಿಕ ಅಥವಾ ಗಾಜು ಸಾಮಾನ್ಯ ಬುಟ್ಟಿಗೆ ಹಾಕಬೇಡಿ."],
+            ["🌳", "ಆಟದ ಮೈದಾನ", "ಒಣ ಎಲೆಗಳು, ಹುಲ್ಲು, ಬಾಟಲಿಗಳು.", "ಎಲೆಗಳಿಂದ ಗೊಬ್ಬರ ಮಾಡಿ; ಚರಂಡಿ ಸ್ವಚ್ಛವಿಡಿ."]
+        ],
+        categoryCards: [
+            ["🍃", "ಹಸಿ / ಸಾವಯವ", "ಆಹಾರ, ಗೊಬ್ಬರ ಮತ್ತು ಸಸ್ಯ"],
+            ["📄", "ಕಾಗದ ಮತ್ತು ಚೂರು", "ಹಾಳೆಗಳು ಮತ್ತು ಕತ್ತರಿಸಿದ ಭಾಗ"],
+            ["📦", "ರಟ್ಟು", "ಪೆಟ್ಟಿಗೆ ಮತ್ತು ಪ್ಯಾಕೇಜಿಂಗ್"],
+            ["🥤", "ಪ್ಲಾಸ್ಟಿಕ್", "ಬಾಟಲಿ ಮತ್ತು ಡಬ್ಬಗಳು"],
+            ["🧥", "ಬಟ್ಟೆ", "ಬಟ್ಟೆ ಮತ್ತು ಚೂರುಗಳು"],
+            ["🥫", "ಲೋಹ ಮತ್ತು ಗಾಜು", "ಕ್ಯಾನ್, ಜಾರ್ ಮತ್ತು ಬಾಟಲಿ"]
+        ]
+    },
+    "ta-IN": {
+        navHome: "முகப்பு", navCategories: "வகைகள்", navAbout: "பற்றி",
+        voiceLabel: "குரல்", voiceFemale: "பெண்", voiceMale: "ஆண்", langLabel: "மொழி",
+        heroTitle: "ஒவ்வொரு அகற்றலையும் புத்திசாலித்தனமான முடிவாக்குங்கள்.",
+        heroSub: "கழிவுகளை அடையாளம் கண்டு சரியாகப் பிரிக்க உதவும் உதவியாளர்.",
+        eyebrow: "✦ உங்கள் உலகைக் காணுங்கள் ✦",
+        worldTitle: "ஒவ்வொரு இடத்திற்கும் பங்கு உண்டு.",
+        worldSub: "வெவ்வேறு இடங்கள். வெவ்வேறு கழிவு. சிறந்த பூமி.",
+        homeTitle: "பசுமை வீடு", homeDesc: "சுத்தமான வீட்டிற்கான எளிய அன்றாடப் பிரிப்பு.",
+        schoolTitle: "ஈகோ அகாடமி", schoolDesc: "குழந்தைகளுக்கான முடிவில்லாத கழிவுப் பயிற்சி.",
+        officeTitle: "ஸ்மார்ட் அலுவலகம்", officeDesc: "காகிதம், துகள்கள் மற்றும் மறுசுழற்சிக்கான பிரிவுகள்.",
+        hospitalTitle: "மருத்துவப் பாதுகாப்பு", hospitalDesc: "பாதுகாப்பான மருத்துவக் கழிவு வழிகாட்டுதல்.",
+        mallTitle: "நகரம் மற்றும் பொது இடங்கள்", mallDesc: "சாலைகள், பூங்காக்கள் மற்றும் பொது இடங்களுக்கான வழிகாட்டி.",
+        otherTitle: "எல்லைகளுக்கு அப்பால்", otherDesc: "உணவு, விவசாயம், பயணம், துணிகள் மற்றும் சிறப்பு அகற்றல்.",
+        btnStepInside: "உள்ளே செல்ல ↗", btnLetsPlay: "விளையாடுவோம்! ↗", btnExplore: "ஆராய்க ↗",
+        btnLearnMore: "மேலும் அறிக ↗", btnDiscover: "காண்க ↗", btnDiscoverMore: "மேலும் காண்க ↗",
+        worldFooter: "சிறிய செயல்கள். புத்திசாலிப் பிரிப்பு. சிறந்த நாளை.",
+        uploadTitle: "♻️ உங்கள் கழிவை அடையாளம் காண்க", uploadDesc: "AI மூலம் ஆராய புகைப்படத்தை பதிவேற்றவும்.",
+        analyseBtn: "கழிவை ஆராய்க", selectImageMsg: "தொடங்க ஒரு படத்தைத் தேர்ந்தெடுக்கவும்.",
+        scannerTitle: "📷 நேரடி கழிவு ஸ்கேனர்", scannerDesc: "கேமரா முன் பொருளைக் காட்டி ஸ்கேன் செய்யவும்!",
+        startCameraBtn: "கேமராவை இயக்கு", captureBtn: "படம் எடுத்து கண்டறிக", cameraStartMsg: "தொடங்க கேமராவை இயக்கவும்.",
+        resultsTitle: "பகுப்பாய்வு முடிவுகள்", manualTitle: "வகை சரியில்லையா?",
+        manualDesc: "பரிந்துரைக்கப்பட்ட வகையை நீங்களே மாற்றலாம்.", guidanceBtn: "அகற்றல் வழிகாட்டுதல் காட்டு",
+        categoriesTitle: "கழிவு வகைகள்", aboutTitle: "SORTEX AI பற்றி",
+        aboutP1: "SORTEX AI பட அங்கீகாரம் மற்றும் குரல் வழிகாட்டுதல் மூலம் கழிவுப் பிரிப்பை எளிதாக்குகிறது.",
+        aboutP2: "கழிவு மேலாண்மையை எளிமையாகவும் புரியக்கூடியதாகவும் மாற்றுவதே எங்கள் நோக்கம்.",
+        footerText: "SORTEX AI | ஸ்மார்ட் கழிவு மேலாண்மை திட்டம்",
+        schoolWelcome: "ஈகோ அகாடமிக்கு வரவேற்கிறோம்!",
+        schoolSub: "பள்ளியின் சிறிய பழக்கங்கள் பெரிய மாற்றத்தைத் தரும்!",
+        schoolTagline: "🌱 கற்க • விளையாட • காக்க", startChallengeBtn: "சவாலைத் தொடங்கு! 🎮",
+        backHomeBtn: "← முகப்புக்கு", schoolGuideTitle: "🏫 பள்ளிகளுக்கான ஸ்மார்ட் கழிவு வழிகாட்டி",
+        schoolGuideDesc: "பள்ளியின் வெவ்வேறு பகுதிகளில் வெவ்வேறு கழிவுகள் இருக்கும்.",
+        knowBinsTitle: "🗑️ உங்கள் குப்பைத் தொட்டிகளை அறிக", askBuddyTitle: "💬 SORTEX படியிடம் கேளுங்கள்",
+        askBuddyDesc: "பென்சில், வாழைப்பழத் தோல் அல்லது பிரிண்டர்? கேட்டு, 'சத்தமாகப் படி' அழுத்தவும்.",
+        askSortexBtn: "கேளுங்கள்", speakBtn: "🎤 பேசுங்கள்", readAloudBtn: "🔊 சத்தமாகப் படி",
+        endlessTitle: "🎯 முடிவில்லாத ஈகோ சவால்", endlessDesc: "நீங்கள் நிறுத்தும் வரை கேள்விகள் தொடரும்!",
+        nextQuestionBtn: "அடுத்த கேள்வி ➜", stopBtn: "நிறுத்து ✋", restartBtn: "மீண்டும் தொடங்கு ↻",
+        homeSpeech: "வணக்கம்! உங்கள் வீட்டை சுத்தமாக்க தயாரா?",
+        schoolSpeech: "வணக்கம் சாம்பியன்! இன்று எதைப் பிரிக்கலாம்?",
+        mallSpeech: "வணக்கம்! இன்று எந்தத் தொட்டியைப் பயன்படுத்தலாம்?",
+        officeSpeech: "வணக்கம்! ஒவ்வொரு பிரிவையும் சுத்தமாக வைத்திருப்போம்.",
+        hospitalSpeech: "பாதுகாப்பான மருத்துவக் கழிவுப் பிரிப்பு.",
+        otherSpeech: "வணக்கம்! பண்ணை, உணவு அல்லது பயணத்தைப் பார்க்கிறீர்களா?",
+        commonWasteLbl: "பொதுக் கழிவு:", goodPracticeLbl: "நல்ல பழக்கம்:",
+        whyLabel: "ஏன்?", nextStepLabel: "அடுத்த படி?",
+        winPrefix: "வாவ்! அருமையான முயற்சி!", wrongPrefix: "ஐயோ, இது சரியல்ல.",
+        wetBin: "ஈரக் கழிவு", dryBin: "உலர் கழிவு", textileBin: "துணி கழிவு", rejectBin: "நிராகரிப்புக் கழிவு",
+        wetNote: "உணவு எச்சம், தோல் மற்றும் செடி கழிவு",
+        dryNote: "சுத்தமான காகிதம், அட்டை, பிளாஸ்டிக், உலோகம், கண்ணாடி",
+        textileNote: "உலர் துணிகள் மற்றும் துகள்கள்",
+        rejectNote: "மறுசுழற்சி ஆகாத மற்றும் சுகாதாரக் கழிவு",
+        sensorTitle: "AI கேமரா சென்சார்",
+        sensorDesc: "பொருளைக் கண்டறிய புகைப்படம் பதிவேற்றவும் அல்லது கேமராவை இயக்கவும்.",
+        sensorReady: "ஸ்கேன் செய்யத் தயார்.",
+        envAreas: {
+            home: {
+                heading: "🏠 வீடுகளுக்கான ஸ்மார்ட் கழிவு வழிகாட்டி",
+                note: "உள்ளூர் விதிகளுக்கு ஏற்ப தொட்டி நிறம் மாறலாம்.",
+                tipsHeading: "💡 வீட்டிற்கான 5 பழக்கங்கள்",
+                cards: [
+                    ["🍳", "சமையலறை", "தோல்கள், மீத உணவு மற்றும் பொட்டலம்.", "ஈரக் கழிவை உரமாக்குங்கள்."],
+                    ["✏️", "படிப்பு அறை", "எழுதுபொருள், நோட்டு, காகிதம்.", "உலர் பொருட்களை ஈரத் தொட்டியில் போடாதீர்கள்."],
+                    ["🧥", "அலமாரி", "பழைய துணி, அட்டை, சார்ஜர்.", "துணிகளை மறுசுழற்சி செய்யுங்கள்."],
+                    ["🌿", "தோட்டம்", "இலைகள், கிளைகள்.", "இலை உரம் தயாரிக்கவும்."]
+                ],
+                tips: ["சமையலறை கழிவை உரமாக்குங்கள்.", "ஈர மற்றும் உலர் தொட்டிகளைப் பிரிக்கவும்.", "பொட்டலங்களைக் கழுவி உலர்த்தவும்.", "சுகாதாரக் கழிவை மூடி போடுங்கள்; ஃப்ளஷ் செய்யாதீர்கள்.", "மின்னணுக் கழிவை அங்கீகரிக்கப்பட்ட இடத்தில் தரவும்."]
+            },
+            office: {
+                heading: "🏢 அலுவலகங்களுக்கான வழிகாட்டி",
+                note: "வெட்டிய காகிதத்திற்கு தனிப் பை பயன்படுத்தவும்.",
+                tipsHeading: "💡 அலுவலக 5 பழக்கங்கள்",
+                cards: [
+                    ["📄", "காகிதப் பகுதி", "சுத்தமான தாள்கள், உறைகள்.", "தாள்களை உலர்வாக வைக்கவும்."],
+                    ["🧺", "துகள் பகுதி", "வெட்டிய காகிதத் துண்டுகள்.", "தனிப் பையில் சேகரிக்கவும்."],
+                    ["☕", "பானப்பகுதி", "தேயிலை, காபி, கோப்பை.", "ஈர எச்சத்தை பிரிக்கவும்."],
+                    ["🔌", "ஐடி அறை", "பிரிண்டர், கேபிள், பேட்டரி.", "மின்னணு மறுசுழற்சிக்கு அனுப்பவும்."]
+                ],
+                tips: ["துகள்களை தனிப் பையில் வைக்கவும்.", "ஒருபக்க தாளை மீண்டும் பயன்படுத்தவும்.", "சொந்த கோப்பை பயன்படுத்தவும்.", "காகிதத்தில் உணவு போடாதீர்கள்.", "சேகரிப்பை பதிவு செய்யவும்."]
+            },
+            hospital: {
+                heading: "🏥 மருத்துவமனை வழிகாட்டி",
+                note: "மருத்துவமனை விதிகளைப் பின்பற்றவும்.",
+                tipsHeading: "💡 5 பாதுகாப்பான பழக்கங்கள்",
+                cards: [
+                    ["🛏️", "வார்டு", "கட்டுகள், கையுறைகள்.", "உடனடியாகப் பிரிக்கவும்."],
+                    ["🩺", "அறுவை சிகிச்சை", "ஊசிகள்.", "பாதுகாப்புப் பெட்டியில் போடவும்."],
+                    ["🧪", "ஆய்வகம்", "குப்பிகள்.", "பாதுகாப்பு விதிகளைப் பின்பற்றவும்."],
+                    ["💊", "மருந்தகம்", "காலாவதியான மருந்துகள்.", "அங்கீகரிக்கப்பட்ட வழியில் தரவும்."]
+                ],
+                tips: ["ஊசி, கட்டுகளை வெளியே வீச வேண்டாம்.", "சந்தேகமிருந்தால் செவிலியரைக் கேட்கவும்.", "ஊசியை வளைக்க வேண்டாம்.", "கையுறையை சிவப்புத் தொட்டியில் போடவும்.", "கைகளைக் கழுவவும்."]
+            },
+            mall: {
+                heading: "🌆 பொது இடங்களுக்கான வழிகாட்டி",
+                note: "நகர விதிகளின்படி தொட்டியைப் பயன்படுத்தவும்.",
+                tipsHeading: "💡 பொது இட 5 பழக்கங்கள்",
+                cards: [
+                    ["🛣️", "சாலைகள்", "கவர்கள், பாட்டில்கள்.", "கால்வாய்களைத் தூய்மையாக வைக்கவும்."],
+                    ["🌳", "பூங்காக்கள்", "இலைகள், எச்சங்கள்.", "இலைகளை உரமாக்குங்கள்."],
+                    ["🛍️", "சந்தைகள்", "காய்கறி எச்சம்.", "ஈரக் கழிவைப் பிரிக்கவும்."],
+                    ["🚌", "நிலையங்கள்", "டிக்கெட், மாஸ்க்.", "குறிப்பிட்ட தொட்டியில் போடவும்."],
+                    ["🚾", "கழிப்பறை", "நாப்கின், திசு, பாட்டில்கள்.", "சுற்றி மூடிய தொட்டியில் போடவும் — ஃப்ளஷ் செய்யாதீர்கள்."]
+                ],
+                tips: ["சுகாதாரக் கழிவை சுற்றி போடுங்கள்.", "தெரியாவிட்டால் கேளுங்கள்.", "சொந்த பாட்டிலை எடுத்துச் செல்லவும்.", "கால்வாய்களை அடைக்காதீர்கள்.", "பூங்காவை சுத்தமாக வைக்கவும்."]
+            },
+            other: {
+                heading: "🌏 பிற இடங்களுக்கான வழிகாட்டி",
+                note: "உள்ளூர் விவசாய மற்றும் ரசாயன விதிகளைப் பின்பற்றவும்.",
+                tipsHeading: "💡 எங்கும் 5 பழக்கங்கள்",
+                cards: [
+                    ["🌾", "விவசாயம்", "பயிர் எச்சம்.", "உரமாக்குங்கள்; ரசாயன டப்பாவை ஒப்படைக்கவும்."],
+                    ["🍽️", "உணவு நிகழ்ச்சிகள்", "மீத உணவு, மாலைகள்.", "உணவையும் பொட்டலத்தையும் பிரிக்கவும்."],
+                    ["🧥", "துணிகள்", "பழைய ஆடைகள்.", "மறுசுழற்சிக்கு அனுப்பவும்."],
+                    ["🏕️", "பயணம்", "கவர்கள், பாட்டில்கள்.", "கழிவை சரியான இடத்தில் சேர்க்கவும்."]
+                ],
+                tips: ["பயணக் கழிவை எடுத்துச் செல்லவும்.", "உணவையும் உலர் பொட்டலத்தையும் பிரிக்கவும்.", "ரசாயன டப்பாவை தனிமைப்படுத்தவும்.", "மறுபயன்பாட்டு பாத்திரம் தேர்ந்தெடுக்கவும்.", "மறுசுழற்சியாளர்களை ஆதரிக்கவும்."]
+            }
+        },
+        schoolCards: [
+            ["📚", "வகுப்பறைகள்", "தாள்கள், செய்தித்தாள், எழுதுபொருள்.", "சுத்தமான காகிதத்தைப் பிரிக்கவும்."],
+            ["🍎", "உணவகம்", "பழத் தோல், மீத உணவு.", "ஈரக் கழிவை தனித் தொட்டியில் போடவும்."],
+            ["🧪", "ஆய்வகம்", "காகிதம் மற்றும் ஆய்வகக் கழிவு.", "ரசாயனத்தை சாதாரண தொட்டியில் போடாதீர்கள்."],
+            ["🌳", "விளையாட்டு மைதானம்", "காய்ந்த இலைகள், பாட்டில்கள்.", "இலைகளை உரமாக்குங்கள்."]
+        ],
+        categoryCards: [
+            ["🍃", "ஈர / இயற்கை", "உணவு மற்றும் செடிகள்"],
+            ["📄", "காகிதம் & துகள்", "தாள்கள் மற்றும் துண்டுகள்"],
+            ["📦", "அட்டை", "பெட்டிகள்"],
+            ["🥤", "பிளாஸ்டிக்", "பாட்டில்கள்"],
+            ["🧥", "துணி", "ஆடைகள்"],
+            ["🥫", "உலோகம் & கண்ணாடி", "கேன் மற்றும் ஜாடிகள்"]
+        ]
+    },
+    "te-IN": {
+        navHome: "హోమ్", navCategories: "వర్గాలు", navAbout: "గురించి",
+        voiceLabel: "వాయిస్", voiceFemale: "మహిళ", voiceMale: "పురుషుడు", langLabel: "భాష",
+        heroTitle: "ప్రతి పారవేతను తెలివైన నిర్ణయంగా మార్చండి.",
+        heroSub: "వ్యర్థాలను గుర్తించి సరిగ్గా వేరు చేయడానికి సహాయపడే సహాయకుడు.",
+        eyebrow: "✦ మీ ప్రపంచాన్ని కనుగొనండి ✦",
+        worldTitle: "ప్రతి చోటుకు ఒక పాత్ర ఉంది.",
+        worldSub: "వేర్వేరు ప్రదేశాలు. వేర్వేరు వ్యర్థాలు. మెరుగైన భూమి.",
+        homeTitle: "గ్రీన్ హోమ్", homeDesc: "శుభ్రమైన ఇంటి కోసం సులభమైన రోజువారీ వేరుచేత.",
+        schoolTitle: "ఎకో అకాడమీ", schoolDesc: "పిల్లల కోసం ఆగని వ్యర్థాల వేరుచేత అభ్యాసం.",
+        officeTitle: "స్మార్ట్ ఆఫీస్", officeDesc: "కాగితం, ముక్కలు మరియు రీసైక్లింగ్ కోసం వేరు విభాగాలు.",
+        hospitalTitle: "ఆరోగ్య సంరక్షణ", hospitalDesc: "సురక్షిత బయోమెడికల్ మరియు పరిశుభ్రత మార్గదర్శనం.",
+        mallTitle: "నగరం మరియు ప్రజా ప్రదేశాలు", mallDesc: "వీధులు, పార్కులు మరియు ప్రజా ప్రదేశాల మార్గదర్శనం.",
+        otherTitle: "సరిహద్దులకు మించి", otherDesc: "భోజనం, వ్యవసాయం, ప్రయాణం, బట్టలు మరియు ప్రత్యేక పారవేత.",
+        btnStepInside: "లోపలికి రండి ↗", btnLetsPlay: "ఆడుదాం! ↗", btnExplore: "అన్వేషించండి ↗",
+        btnLearnMore: "మరింత తెలుసుకోండి ↗", btnDiscover: "కనుగొనండి ↗", btnDiscoverMore: "మరింత చూడండి ↗",
+        worldFooter: "చిన్న చర్యలు. తెలివైన వేరుచేత. మెరుగైన రేపు.",
+        uploadTitle: "♻️ మీ వ్యర్థాలను గుర్తించండి", uploadDesc: "AI విశ్లేషణ కోసం ఫోటో అప్‌లోడ్ చేయండి.",
+        analyseBtn: "వ్యర్థాలను విశ్లేషించండి", selectImageMsg: "ప్రారంభించడానికి చిత్రాన్ని ఎంచుకోండి.",
+        scannerTitle: "📷 లైవ్ వ్యర్థాల స్కానర్", scannerDesc: "కెమెరా ముందు వస్తువును చూపి స్కాన్ చేయండి!",
+        startCameraBtn: "కెమెరా ఆన్ చేయండి", captureBtn: "క్యాప్చర్ & గుర్తించండి", cameraStartMsg: "ప్రారంభించడానికి కెమెరా ఆన్ చేయండి.",
+        resultsTitle: "విశ్లేషణ ఫలితాలు", manualTitle: "వర్గం సరైందేనా కాదా?",
+        manualDesc: "సూచించిన వర్గాన్ని మీరే మార్చవచ్చు.", guidanceBtn: "పారవేత మార్గదర్శనం చూపండి",
+        categoriesTitle: "వ్యర్థాల వర్గాలు", aboutTitle: "SORTEX AI గురించి",
+        aboutP1: "SORTEX AI చిత్ర గుర్తింపు మరియు వాయిస్ మార్గదర్శనంతో వ్యర్థాల వేరుచేతను సులభతరం చేస్తుంది.",
+        aboutP2: "వ్యర్థాల నిర్వహణను సులభంగా మార్చడమే మా లక్ష్యం.",
+        footerText: "SORTEX AI | స్మార్ట్ వ్యర్థాల నిర్వహణ ప్రాజెక్ట్",
+        schoolWelcome: "ఎకో అకాడమీకి స్వాగతం!",
+        schoolSub: "పాఠశాలలో చిన్న అలవాట్లు పెద్ద మార్పు తెస్తాయి!",
+        schoolTagline: "🌱 నేర్చుకోండి • ఆడండి • రక్షించండి", startChallengeBtn: "ఎకో ఛాలెంజ్ మొదలు! 🎮",
+        backHomeBtn: "← హోమ్‌కు", schoolGuideTitle: "🏫 పాఠశాలల కోసం స్మార్ట్ వ్యర్థాల గైడ్",
+        schoolGuideDesc: "పాఠశాలలోని వేర్వేరు ప్రాంతాలలో వేర్వేరు వ్యర్థాలు ఉంటాయి.",
+        knowBinsTitle: "🗑️ మీ చెత్త డబ్బాలను తెలుసుకోండి", askBuddyTitle: "💬 SORTEX బడ్డీని అడగండి",
+        askBuddyDesc: "పెన్సిల్, అరటి తొక్క లేదా ప్రింటర్? అడిగి 'బిగ్గరగా చదువు' నొక్కండి.",
+        askSortexBtn: "అడగండి", speakBtn: "🎤 మాట్లాడండి", readAloudBtn: "🔊 బిగ్గరగా చదువు",
+        endlessTitle: "🎯 ఆగని ఎకో అకాడమీ ఛాలెంజ్", endlessDesc: "మీరు ఆపే వరకు ప్రశ్నలు కొనసాగుతాయి!",
+        nextQuestionBtn: "తదుపరి ప్రశ్న ➜", stopBtn: "ఆపండి ✋", restartBtn: "మళ్లీ మొదలు ↻",
+        homeSpeech: "నమస్కారం! మీ ఇంటిని శుభ్రంగా ఉంచడానికి సిద్ధమా?",
+        schoolSpeech: "హలో ఛాంపియన్! ఈరోజు ఏది వేరు చేద్దాం?",
+        mallSpeech: "నమస్కారం! ఈరోజు ఏ డబ్బాను వాడుదాం?",
+        officeSpeech: "నమస్కారం! ప్రతి విభాగాన్ని శుభ్రంగా ఉంచుదాం.",
+        hospitalSpeech: "ప్రతి చోటా సురక్షిత వ్యర్థాల వేరుచేత.",
+        otherSpeech: "నమస్కారం! వ్యవసాయం, భోజనం లేదా ప్రయాణం గురించి చూస్తున్నారా?",
+        commonWasteLbl: "సాధారణ వ్యర్థాలు:", goodPracticeLbl: "మంచి పద్ధతి:",
+        whyLabel: "ఎందుకు?", nextStepLabel: "తదుపరి దశ?",
+        winPrefix: "వావ్! చాలా మంచి ప్రయత్నం!", wrongPrefix: "అయ్యో, ఇది సరికాదు.",
+        wetBin: "తడి వ్యర్థాలు", dryBin: "పొడి వ్యర్థాలు", textileBin: "బట్ట వ్యర్థాలు", rejectBin: "తిరస్కృత వ్యర్థాలు",
+        wetNote: "ఆహారం, తొక్కలు మరియు మొక్కల వ్యర్థాలు",
+        dryNote: "శుభ్రమైన కాగితం, అట్ట, ప్లాస్టిక్, లోహం, గాజు",
+        textileNote: "పొడి బట్టలు మరియు ముక్కలు",
+        rejectNote: "రీసైకిల్ కాని మరియు పరిశుభ్రత వ్యర్థాలు",
+        sensorTitle: "AI కెమెరా సెన్సార్",
+        sensorDesc: "వస్తువును గుర్తించడానికి ఫోటో అప్‌లోడ్ చేయండి లేదా కెమెరా ఆన్ చేయండి.",
+        sensorReady: "స్కాన్ చేయడానికి సిద్ధంగా ఉంది.",
+        envAreas: {
+            home: {
+                heading: "🏠 ఇళ్ల కోసం స్మార్ట్ వ్యర్థాల గైడ్",
+                note: "స్థానిక నియమాల ప్రకారం డబ్బాల రంగులు మారవచ్చు.",
+                tipsHeading: "💡 ఇంటికి 5 అలవాట్లు",
+                cards: [
+                    ["🍳", "వంటగది", "తొక్కలు, మిగిలిన ఆహారం.", "తడి వ్యర్థాలను కంపోస్ట్ చేయండి."],
+                    ["✏️", "స్టడీ రూమ్", "స్టేషనరీ, నోట్‌బుక్స్, కాగితం.", "పొడి వాటిని తడి డబ్బాలో వేయవద్దు."],
+                    ["🧥", "అల్మారా", "పాత బట్టలు, అట్ట, ఛార్జర్.", "బట్టలను రీసైకిల్ చేయండి."],
+                    ["🌿", "తోట", "ఆకులు, కొమ్మలు.", "కంపోస్ట్ తయారు చేయండి."]
+                ],
+                tips: ["వంటగది వ్యర్థాలను కంపోస్ట్ చేయండి.", "తడి మరియు పొడి డబ్బాలు వేరుగా ఉంచండి.", "ప్యాకెట్లను కడిగి ఆరబెట్టండి.", "పరిశుభ్రత వ్యర్థాలను చుట్టి వేయండి; ఫ్లష్ చేయవద్దు.", "ఈ-వ్యర్థాలను అధీకృత కేంద్రానికి ఇవ్వండి."]
+            },
+            office: {
+                heading: "🏢 కార్యాలయాల కోసం గైడ్",
+                note: "తురిమిన కాగితానికి ప్రత్యేక సంచి వాడండి.",
+                tipsHeading: "💡 కార్యాలయ 5 అలవాట్లు",
+                cards: [
+                    ["📄", "కాగిత విభాగం", "శుభ్రమైన షీట్లు, కవర్లు.", "పొడిగా ఉంచండి."],
+                    ["🧺", "తురుము విభాగం", "కత్తిరించిన కాగితం.", "ప్రత్యేక సంచిలో ఉంచండి."],
+                    ["☕", "పాంట్రీ", "టీ, కాఫీ, కప్పులు.", "తడి వ్యర్థాలు వేరు చేయండి."],
+                    ["🔌", "ఐటీ గది", "ప్రింటర్, కేబుల్, బ్యాటరీ.", "ఈ-వ్యర్థాల కేంద్రానికి పంపండి."]
+                ],
+                tips: ["తురుమును ప్రత్యేక సంచిలో ఉంచండి.", "ఒకవైపు కాగితాన్ని మళ్లీ వాడండి.", "సొంత కప్పు వాడండి.", "కాగితంలో ఆహారం వేయవద్దు.", "సేకరణ నమోదు చేయండి."]
+            },
+            hospital: {
+                heading: "🏥 ఆసుపత్రుల కోసం గైడ్",
+                note: "ఆసుపత్రి నియమాలను పాటించండి.",
+                tipsHeading: "💡 5 సురక్షిత అలవాట్లు",
+                cards: [
+                    ["🛏️", "వార్డ్", "కట్లు, గ్లోవ్స్.", "వెంటనే వేరు చేయండి."],
+                    ["🩺", "ఆపరేషన్ థియేటర్", "సూదులు.", "సురక్షిత డబ్బాలో వేయండి."],
+                    ["🧪", "ల్యాబ్", "సీసాలు.", "భద్రతా నియమాలు పాటించండి."],
+                    ["💊", "ఫార్మసీ", "గడువు ముగిసిన మందులు.", "అధీకృత కేంద్రానికి ఇవ్వండి."]
+                ],
+                tips: ["కట్లు లేదా సూదులు బయట వేయవద్దు.", "అనుమానమైతే సిబ్బందిని అడగండి.", "సూదులను వంచవద్దు.", "గ్లోవ్స్ ఎరుపు డబ్బాలో వేయండి.", "చేతులు శుభ్రం చేసుకోండి."]
+            },
+            mall: {
+                heading: "🌆 ప్రజా ప్రదేశాల గైడ్",
+                note: "నగర నియమాల ప్రకారం డబ్బాలను వాడండి.",
+                tipsHeading: "💡 ప్రజా ప్రదేశాల 5 అలవాట్లు",
+                cards: [
+                    ["🛣️", "వీధులు", "రాపర్స్, బాటిళ్లు.", "కాలువలు శుభ్రంగా ఉంచండి."],
+                    ["🌳", "పార్కులు", "ఆకులు, ఆహార వ్యర్థాలు.", "కంపోస్ట్ చేయండి."],
+                    ["🛍️", "మార్కెట్లు", "కూరగాయల వ్యర్థాలు.", "తడి వ్యర్థాలు వేరు చేయండి."],
+                    ["🚌", "స్టేషన్లు", "టికెట్లు, మాస్క్.", "నిర్దేశిత డబ్బాలో వేయండి."],
+                    ["🚾", "టాయిలెట్", "శానిటరీ ప్యాడ్, టిష్యూ, బాటిళ్లు.", "చుట్టి మూత ఉన్న డబ్బాలో వేయండి — ఫ్లష్ చేయవద్దు."]
+                ],
+                tips: ["పరిశుభ్రత వ్యర్థాలు చుట్టి వేయండి.", "తెలియకపోతే అడగండి.", "సొంత బాటిల్ తీసుకెళ్లండి.", "కాలువలు మూసుకుపోకుండా చూడండి.", "పార్క్ శుభ్రంగా ఉంచండి."]
+            },
+            other: {
+                heading: "🌏 ఇతర ప్రదేశాల గైడ్",
+                note: "స్థానిక వ్యవసాయ నియమాలను పాటించండి.",
+                tipsHeading: "💡 ఎక్కడైనా 5 అలవాట్లు",
+                cards: [
+                    ["🌾", "వ్యవసాయం", "పంట వ్యర్థాలు.", "కంపోస్ట్ చేయండి; రసాయన డబ్బా కేంద్రానికి ఇవ్వండి."],
+                    ["🍽️", "భోజనం", "మిగిలిన ఆహారం, దండలు.", "ఆహారం మరియు ప్యాకేజింగ్ వేరు చేయండి."],
+                    ["🧥", "బట్టలు", "పాత బట్టలు.", "రీసైకిల్ కేంద్రానికి పంపండి."],
+                    ["🏕️", "ప్రయాణం", "రాపర్స్, బాటిళ్లు.", "వ్యర్థాలను సరైన చోట వేయండి."]
+                ],
+                tips: ["ప్రయాణ వ్యర్థాలు తీసుకెళ్లండి.", "ఆహారం మరియు పొడి ప్యాకెట్ వేరు చేయండి.", "రసాయన డబ్బా వేరు చేయండి.", "రీయూజబుల్ పాత్రలు వాడండి.", "రీసైక్లర్లను ప్రోత్సహించండి."]
+            }
+        },
+        schoolCards: [
+            ["📚", "తరగతులు", "షీట్లు, పేపర్, స్టేషనరీ.", "శుభ్రమైన కాగితం వేరు చేయండి."],
+            ["🍎", "క్యాంటీన్", "పండ్ల తొక్కలు, ఆహారం.", "తడి డబ్బాలో వేయండి."],
+            ["🧪", "ల్యాబ్", "కాగితం మరియు ల్యాబ్ వ్యర్థాలు.", "రసాయనాలు సాధారణ డబ్బాలో వేయవద్దు."],
+            ["🌳", "ఆట స్థలం", "ఎండు ఆకులు, బాటిళ్లు.", "కంపోస్ట్ చేయండి."]
+        ],
+        categoryCards: [
+            ["🍃", "తడి / సేంద్రీయ", "ఆహారం మరియు మొక్కలు"],
+            ["📄", "కాగితం & తురుము", "షీట్లు మరియు ముక్కలు"],
+            ["📦", "అట్ట", "పెట్టెలు"],
+            ["🥤", "ప్లాస్టిక్", "బాటిళ్లు"],
+            ["🧥", "బట్ట", "దుస్తులు"],
+            ["🥫", "లోహం & గాజు", "క్యాన్లు మరియు జాడీలు"]
+        ]
+    }
+};
+
+function getPack() {
+    const lang = document.getElementById("languageSelect")?.value || "en-IN";
+    return i18n[lang] || i18n["en-IN"];
+}
+
+function renderStaticLocalizedSections() {
+    const pack = getPack();
+
+    const catGrid = document.getElementById("categoriesGrid");
+    if (catGrid) {
+        catGrid.innerHTML = pack.categoryCards.map(c =>
+            `<div class="category speakable" onclick="speakElement(this, 'friendly')"><div class="emoji">${c[0]}</div><h3>${c[1]}</h3><p>${c[2]}</p></div>`
+        ).join("");
+    }
+
+    const schoolGrid = document.getElementById("schoolGuideGrid");
+    if (schoolGrid) {
+        schoolGrid.innerHTML = pack.schoolCards.map(c =>
+            `<article class="school-guide-card speakable" onclick="speakElement(this, 'kid')">
+                <div class="school-guide-icon">${c[0]}</div><h3>${c[1]}</h3>
+                <p><b>${pack.commonWasteLbl}</b> ${c[2]}</p>
+                <p><b>${pack.goodPracticeLbl}</b> ${c[3]}</p>
+            </article>`
+        ).join("");
+    }
+
+    const schoolBins = document.getElementById("schoolBinsGrid");
+    if (schoolBins) {
+        schoolBins.innerHTML = `
+            <div class="speakable" onclick="speakElement(this, 'kid')">🟢<h3>${pack.wetBin}</h3><p>${pack.wetNote}</p></div>
+            <div class="speakable" onclick="speakElement(this, 'kid')">🔵<h3>${pack.dryBin}</h3><p>${pack.dryNote}</p></div>
+            <div class="speakable" onclick="speakElement(this, 'kid')">🧥<h3>${pack.textileBin}</h3><p>${pack.textileNote}</p></div>
+            <div class="speakable" onclick="speakElement(this, 'kid')">🔴<h3>${pack.rejectBin}</h3><p>${pack.rejectNote}</p></div>`;
+    }
+
+    document.querySelectorAll(".school-answer-buttons button").forEach(btn => {
+        const key = btn.getAttribute("data-bin");
+        if (key === "wet") btn.textContent = pack.wetBin;
+        if (key === "dry") btn.textContent = pack.dryBin;
+        if (key === "textile") btn.textContent = pack.textileBin;
+        if (key === "reject") btn.textContent = pack.rejectBin;
+    });
+}
+
+function applyLanguage(lang) {
+    stopSpeech();
+    document.documentElement.lang = (lang || "en-IN").split("-")[0];
+    const pack = i18n[lang] || i18n["en-IN"];
+
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (pack[key]) el.textContent = pack[key];
+    });
+
+    renderStaticLocalizedSections();
+
+    envData.home.speech = pack.homeSpeech;
+    envData.office.speech = pack.officeSpeech;
+    envData.hospital.speech = pack.hospitalSpeech;
+    envData.mall.speech = pack.mallSpeech;
+    envData.other.speech = pack.otherSpeech;
+
+    const bearSpeech = document.querySelector("#schoolExperience .bear-speech");
+    if (bearSpeech) bearSpeech.textContent = pack.schoolSpeech;
+
+    const schoolOut = document.getElementById("schoolAskOutput");
+    const schoolInput = document.getElementById("schoolQuestionInput");
+    if (schoolOut && (!schoolInput || !schoolInput.value.trim())) {
+        schoolOut.textContent = pack.schoolSpeech;
+    }
+
+    if (activeEnvKey && document.getElementById("envExperience")?.style.display === "block") {
+        renderEnvironment(activeEnvKey);
+    }
+}
+
+const wasteInfo = {
+    Organic: { bin: "Wet Waste / Compost Bin", instructions: "Keep food, peels, seeds and plant waste separate from dry recyclables.", lifecycle: "Microbes break down organic matter into compost or biogas." },
+    Paper: { bin: "Dry Waste / Paper Recycling Stream", instructions: "Keep sheets clean and dry.", lifecycle: "Pulped, de-inked and pressed into recycled sheets." },
+    ShreddedPaper: { bin: "Dedicated Shredding Bag", instructions: "Bag shredded strips so they do not scatter.", lifecycle: "Blends into ground composite or bales for fibre recovery." },
+    Cardboard: { bin: "Dry Waste / Cardboard Recycling", instructions: "Flatten clean boxes before disposal.", lifecycle: "Repulped into corrugated liners and cartons." },
+    Plastic: { bin: "Dry Waste / Plastic Collection", instructions: "Rinse containers and keep them dry.", lifecycle: "Sorted, chipped and extruded into new items." },
+    Textile: { bin: "Textile Recovery Bin", instructions: "Keep fabrics dry; recycle damaged cloth and shedding.", lifecycle: "Shredded into rags or regenerated yarn." },
+    Metal: { bin: "Metal Recycling Collection", instructions: "Empty cans and tins.", lifecycle: "Smelted and cast into new metal goods." },
+    Glass: { bin: "Glass Recycling Collection", instructions: "Handle carefully.", lifecycle: "Crushed and remelted into bottles and jars." },
+    EWaste: { bin: "E-Waste Collection Bin", instructions: "Hand electronics to an authorised e-waste collector.", lifecycle: "Safely dismantled for metal recovery." },
+    General: { bin: "Dry Waste Bin", instructions: "Check local rules for mixed items.", lifecycle: "Routed to residual recovery." }
+};
+
+imageInput.addEventListener("change", function(event) {
+    const file = event.target.files[0];
+    if (!file || !file.type.startsWith("image/")) return;
+    selectedImage = file;
+    preview.src = URL.createObjectURL(file);
+    preview.style.display = "block";
+    analyseButton.disabled = false;
+    document.getElementById("result").style.display = "none";
+    document.getElementById("manualBox").style.display = "none";
+    statusText.textContent = "Image ready!";
+});
+
+async function loadAI() {
+    if (!aiModel) {
+        statusText.textContent = "Loading AI model...";
+        aiModel = await mobilenet.load();
+    }
+    return aiModel;
+}
+
+function identifyWaste(predictions) {
+    const words = predictions.map(item => item.className.toLowerCase()).join(" ");
+    const rules = [
+        ["Organic", /banana|apple|orange|cabbage|fruit|vegetable|leaf|plant|food/],
+        ["EWaste", /printer|scanner|monitor|laptop|computer|keyboard|mouse|phone|battery|electronic/],
+        ["ShreddedPaper", /shred|confetti|strip/],
+        ["Paper", /newspaper|envelope|notebook|book|sheet/],
+        ["Cardboard", /carton|cardboard|box/],
+        ["Textile", /shirt|sweater|jean|sock|fabric|cloth|textile/],
+        ["Plastic", /bottle|cup|bag|plastic/],
+        ["Metal", /can|foil|metal/],
+        ["Glass", /glass|jar/],
+        ["General", /pen|pencil|eraser|ruler/]
+    ];
+    for (const [category, pattern] of rules) {
+        if (pattern.test(words)) return category;
+    }
+    return null;
+}
+
+function showGuidance(category) {
+    const info = wasteInfo[category];
+    document.getElementById("correctionResult").innerHTML =
+        `<strong>Category:</strong> ${category}<br><strong>Disposal:</strong> ${info.bin}<br><strong>Instructions:</strong> ${info.instructions}`;
+}
+
+function renderAnalysisFromPredictions(predictions, targetElements) {
+    const best = predictions[0];
+    const category = identifyWaste(predictions) || "General";
+    const info = wasteInfo[category];
+    targetElements.resultBox.style.display = "block";
+    document.getElementById("manualBox").style.display = "block";
+    targetElements.objectName.textContent = "Recognised object: " + best.className;
+    targetElements.wasteCategory.textContent = "Suggested waste category: " + category;
+    targetElements.binName.textContent = "Disposal destination: " + info.bin;
+    targetElements.instructions.textContent = "Instructions: " + info.instructions;
+    targetElements.lifecycleInfo.textContent = info.lifecycle;
+    targetElements.modelScore.textContent = "Confidence: " + (best.probability * 100).toFixed(1) + "%";
+    document.getElementById("manualCategory").value = category;
+}
+
+analyseButton.addEventListener("click", async function() {
+    if (!selectedImage) return;
+    analyseButton.disabled = true;
+    try {
+        const model = await loadAI();
+        const predictions = await model.classify(preview, 5);
+        renderAnalysisFromPredictions(predictions, {
+            resultBox: document.getElementById("result"),
+            objectName: document.getElementById("objectName"),
+            wasteCategory: document.getElementById("wasteCategory"),
+            binName: document.getElementById("binName"),
+            instructions: document.getElementById("instructions"),
+            lifecycleInfo: document.getElementById("lifecycleInfo"),
+            modelScore: document.getElementById("modelScore")
+        });
+        statusText.textContent = "Analysis complete!";
+    } catch (e) {
+        statusText.textContent = "Check connection and try again.";
+    }
+    analyseButton.disabled = false;
+});
+
+document.getElementById("correctButton").addEventListener("click", function() {
+    showGuidance(document.getElementById("manualCategory").value);
+});
+
+function showMainPage(target) {
+    stopSpeech();
+    activeEnvKey = null;
+    document.querySelectorAll(".main").forEach(section => { section.style.display = ""; });
+    const schoolPage = document.getElementById("schoolExperience");
+    if (schoolPage) schoolPage.style.display = "none";
+    const envPage = document.getElementById("envExperience");
+    if (envPage) envPage.style.display = "none";
+    const destination = document.getElementById(target);
+    if (destination) destination.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+// ===== VOICE ENGINE (FEMALE / MALE + INDIC LANGUAGES WITH FALLBACK) =====
+let audioCtx = null;
+let speechToken = 0;
+let activeAudio = null;
+
+function stopSpeech() {
+    speechToken++;
+    if (activeAudio) {
+        activeAudio.pause();
+        activeAudio.currentTime = 0;
+        activeAudio = null;
+    }
+    if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+    }
+}
+
+window.addEventListener("scroll", () => { stopSpeech(); }, { passive: true });
+function handleInputChange(val) { stopSpeech(); }
+
+function getAudioCtx() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    return audioCtx;
+}
+
+function playSoundEffect(type, mood) {
+    if (mood === "hospital") return;
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = type === "win" ? [523.25, 659.25, 783.99, 1046.5] : type === "buzz" ? [190, 145, 120] : [587.33, 783.99];
+    notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type === "buzz" ? "sawtooth" : "triangle";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.09);
+        gain.gain.exponentialRampToValueAtTime(0.08, now + idx * 0.09 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.09);
+        osc.stop(now + idx * 0.09 + 0.24);
+    });
+}
+
+function stripEmojisForSpeech(text) {
+    return (text || "")
+        .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, " ")
+        .replace(/→/g, ", ")
+        .replace(/\s+/g, " ")
+        .trim();
+}
+
+// Drop-in replacement for your voice helpers in your older working file
+function pickVoiceForLanguage(langCode) {
+    if (!('speechSynthesis' in window)) return null;
+    const voices = window.speechSynthesis.getVoices() || [];
+    if (!voices.length) return null;
+
+    const target = (langCode || 'en-IN').toLowerCase();
+    const prefix = target.split('-')[0];
+    const exactPool = voices.filter(v => (v.lang || '').toLowerCase() === target);
+    const languagePool = exactPool.length ? exactPool : voices.filter(v => (v.lang || '').toLowerCase().startsWith(prefix));
+    if (!languagePool.length) return null;
+
+    // Prefer a clearly named female voice; otherwise use the first voice for that language.
+    const femaleHints = /female|woman|girl|mahila|heera|veena|priya|lekha|swara|pallavi|shruti|kavya|neerja|zira|samantha|jenny|aria/i;
+    const maleHints = /male|man|guy|boy|rishi|prabhat|valluvar|kumar|hemant|ravi|arjun|daniel|david|mark|george/i;
+    return languagePool.find(v => femaleHints.test(v.name || '')) ||
+           languagePool.find(v => !maleHints.test(v.name || '')) || languagePool[0];
+}
+
+function speakWithSynth(text, lang, mood, token) {
+    if (!('speechSynthesis' in window)) return;
+    const runSpeak = () => {
+        if (token !== speechToken) return;
+        const voice = pickVoiceForLanguage(lang);
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = voice?.lang || lang;
+        if (voice) utter.voice = voice;
+        utter.rate = mood === 'hospital' ? 0.92 : 1.02;
+        utter.pitch = 1.12;
+        utter.onstart = () => { if (token !== speechToken) window.speechSynthesis.cancel(); };
+        window.speechSynthesis.speak(utter);
+    };
+    if (window.speechSynthesis.getVoices().length) runSpeak();
+    else {
+        let finished = false;
+        const onReady = () => {
+            if (finished) return;
+            finished = true;
+            window.speechSynthesis.removeEventListener('voiceschanged', onReady);
+            runSpeak();
+        };
+        window.speechSynthesis.addEventListener('voiceschanged', onReady);
+        setTimeout(onReady, 700);
+    }
+}
+
+function speakText(text, mood) {
+    const clean = stripEmojisForSpeech(text);
+    if (!clean) return;
+    if (typeof window.updateAccessibilityCaption === 'function') window.updateAccessibilityCaption(clean);
+    stopSpeech();
+    const token = speechToken;
+    const lang = document.getElementById('languageSelect')?.value || 'en-IN';
+    const langCode = lang.split('-')[0];
+
+    const nativeVoice = pickVoiceForLanguage(lang);
+    // Use the device's language voice when available. If it is missing, use Google TTS,
+    // whose default voice is a single consistent voice for the selected language.
+    if (nativeVoice || !['hi', 'kn', 'ta', 'te'].includes(langCode)) {
+        speakWithSynth(clean, lang, mood || 'friendly', token);
+        return;
+    }
+
+    const snippet = clean.slice(0, 180);
+    const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(langCode)}&q=${encodeURIComponent(snippet)}`;
+    const audio = new Audio(url);
+    activeAudio = audio;
+    audio.playbackRate = 1;
+    audio.onended = () => { if (activeAudio === audio) activeAudio = null; };
+    audio.onerror = () => {
+        if (activeAudio === audio) activeAudio = null;
+        if (token === speechToken) speakWithSynth(clean, lang, mood || 'friendly', token);
+    };
+    const playAttempt = audio.play();
+    if (playAttempt && typeof playAttempt.catch === 'function') {
+        playAttempt.catch(() => {
+            if (activeAudio === audio) activeAudio = null;
+            if (token === speechToken) speakWithSynth(clean, lang, mood || 'friendly', token);
+        });
+    }
+}
+
+function speakElement(el, mood) {
+    if (!el) return;
+    speakText(el.innerText || el.textContent || "", mood || "friendly");
+}
+
+function localizeQueryWords(rawText, lang) {
+    if (!rawText || lang === "en-IN") return rawText;
+    let out = rawText;
+    Object.keys(itemTranslations).forEach(word => {
+        const translated = itemTranslations[word][lang];
+        if (translated) out = out.replace(new RegExp("\\b" + word + "\\b", "gi"), translated);
+    });
+    return out;
+}
+
+function speakTextFromEl(elId, mood, inputId) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    const lang = document.getElementById("languageSelect")?.value || "en-IN";
+    const inputVal = inputId ? document.getElementById(inputId)?.value?.trim() : "";
+    if (inputVal && lang !== "en-IN") {
+        const localized = localizeQueryWords(inputVal, lang);
+        const body = stripEmojisForSpeech(el.innerText || el.textContent || "");
+        speakText(localized + ". " + body, mood || "friendly");
+        return;
+    }
+    speakText(el.innerText || el.textContent || "", mood || "friendly");
+}
+
+function speakCardAndOpen(place, mood) {
+    const pack = getPack();
+    speakText(`${pack[place + "Title"] || place}. ${pack[place + "Desc"] || ""}`, mood);
+    selectEnvironment(place, true);
+}
+
+function triggerAnimation(el, type, mood) {
+    if (!el) return;
+    el.classList.remove("cheer-pop", "buzz-shake", "calm-fade");
+    void el.offsetWidth;
+    el.classList.add(mood === "hospital" ? "calm-fade" : type === "buzz" ? "buzz-shake" : "cheer-pop");
+}
+
+function startVoiceInput(inputId, btnId, outId, envKey, envLabel, mood) {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const btn = document.getElementById(btnId);
+    const out = document.getElementById(outId);
+    if (!SpeechRec) { out.textContent = "Voice input works best in Chrome or Edge."; return; }
+    stopSpeech();
+    const recognition = new SpeechRec();
+    recognition.lang = document.getElementById("languageSelect")?.value || "en-IN";
+    btn.classList.add("mic-listening");
+    btn.textContent = "🎙...";
+    recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        document.getElementById(inputId).value = transcript;
+        if (typeof window.updateAccessibilityCaption === "function") window.updateAccessibilityCaption("You said: " + transcript);
+        out.innerHTML = answerUserWasteQuestion(transcript, envKey, envLabel, mood);
+        playSoundEffect("friendly", mood);
+        triggerAnimation(out, "win", mood);
+        speakText(out.innerText || out.textContent, mood);
+    };
+    recognition.onend = () => { btn.classList.remove("mic-listening"); btn.textContent = getPack().speakBtn; };
+    recognition.start();
+}
+
+function collapseRepeats(str) { return str.replace(/(.)\1+/g, "$1"); }
+function phoneticKey(str) { return collapseRepeats(str.toLowerCase().replace(/ph/g, "f").replace(/[sz]/g, "s").replace(/[ckq]/g, "k").replace(/[gj]/g, "g").replace(/[wv]/g, "v")); }
+function levenshtein(a, b) {
+    const m = a.length, n = b.length;
+    const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+    for (let i = 0; i <= m; i++) dp[i][0] = i;
+    for (let j = 0; j <= n; j++) dp[0][j] = j;
+    for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) {
+        dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    return dp[m][n];
+}
+
+const universalCatalog = [
+    { canonical: "organic waste", terms: ["cabbage", "orange", "banana", "apple", "fruit", "vegetable", "peel", "food", "kitchen", "wet"], category: "Organic / Wet Waste", bin: "Wet Waste / Compost Bin", why: "Biodegradable food and plant matter breaks down naturally.", recycle: "Compost into soil manure or biogas." },
+    { canonical: "paper", terms: ["paper", "sheet", "notebook", "newspaper", "cardboard", "box", "dry"], category: "Paper / Cardboard Recyclable", bin: "Dry Waste Bin", why: "Clean, dry cellulose fibres can be repulped.", recycle: "Flatten boxes and keep dry." },
+    { canonical: "plastic", terms: ["plastic", "bottle", "container", "cup", "wrapper", "bag"], category: "Plastic / Dry Waste", bin: "Dry Waste Bin", why: "Rigid plastics can be sorted and recycled.", recycle: "Rinse and dry before sorting." },
+    { canonical: "textile", terms: ["cloth", "clothes", "fabric", "textile", "shirt", "uniform"], category: "Textile Waste", bin: "Textile Waste Bin", why: "Fabrics should stay dry and separate from wet compost.", recycle: "Donate or route to textile recyclers." },
+    { canonical: "e-waste", terms: ["ewaste", "e-waste", "printer", "battery", "charger", "phone", "laptop", "electronic"], category: "E-Waste", bin: "E-Waste Collection Bin", why: "Electronics need safe metal and board recovery.", recycle: "Send to authorised e-waste collectors." }
+];
+
+function matchUniversalWaste(rawQuery) {
+    const cleaned = (rawQuery || "").trim().toLowerCase();
+    if (!cleaned) return null;
+    for (const entry of universalCatalog) {
+        if (entry.terms.some(term => cleaned.includes(term))) return { entry, suggestion: null };
+    }
+    return null;
+}
+
+function answerUserWasteQuestion(queryText, envKey, envLabel, mood) {
+    const raw = (queryText || "").trim();
+    const pack = getPack();
+    const lang = document.getElementById("languageSelect")?.value || "en-IN";
+    if (!raw) return `${envLabel}`;
+    const hit = matchUniversalWaste(raw);
+    const localizedWord = localizeQueryWords(raw, lang);
+    if (hit) {
+        return `<strong>${localizedWord}</strong> → <strong>${hit.entry.category}</strong> (<span class="bin-badge">${hit.entry.bin}</span>)<br>` +
+               `<strong>${pack.whyLabel}</strong> ${hit.entry.why}<br><strong>${pack.nextStepLabel}</strong> ${hit.entry.recycle}`;
+    }
+    return `<strong>${localizedWord}</strong> → <span class="bin-badge">${pack.dryBin}</span>`;
+}
+
+function submitSchoolQuestion() {
+    stopSpeech();
+    const input = document.getElementById("schoolQuestionInput");
+    const out = document.getElementById("schoolAskOutput");
+    out.innerHTML = answerUserWasteQuestion(input.value, "school", "Eco Academy", "kid");
+    triggerAnimation(out, "win", "kid");
+}
+
+function buildSensorHtml(envKey, envTitle) {
+    const pack = getPack();
+    return `
+    <div class="env-sensor-card" id="sensor-${envKey}">
+        <h2>📷 ${envTitle} — ${pack.sensorTitle}</h2>
+        <p>${pack.sensorDesc}</p>
+        <input type="file" accept="image/*" id="sensorFile-${envKey}" onchange="runSensorUpload('${envKey}', '${envTitle}', this)">
+        <div class="env-ask-row">
+            <button type="button" onclick="startEnvCamera('${envKey}')">${pack.startCameraBtn}</button>
+            <button type="button" onclick="captureEnvCamera('${envKey}', '${envTitle}')">${pack.captureBtn}</button>
+        </div>
+        <video id="sensorVideo-${envKey}" autoplay playsinline width="300" height="210" style="display:none; margin:12px auto; max-width:100%; border-radius:16px; background:#e8eee9;"></video>
+        <canvas id="sensorCanvas-${envKey}" width="300" height="210" style="display:none;"></canvas>
+        <img id="sensorImg-${envKey}" alt="Captured sensor preview" style="display:none; max-width:260px; margin:12px auto; border-radius:14px;">
+        <div class="env-sensor-output" id="sensorOut-${envKey}">${pack.sensorReady}</div>
+    </div>`;
+}
+
+const envStreams = {};
+async function startEnvCamera(envKey) {
+    const out = document.getElementById("sensorOut-" + envKey);
+    const video = document.getElementById("sensorVideo-" + envKey);
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        envStreams[envKey] = stream;
+        video.srcObject = stream;
+        video.style.display = "block";
+        await video.play();
+    } catch (e) { out.textContent = "Camera unavailable."; }
+}
+async function captureEnvCamera(envKey, envTitle) {
+    const out = document.getElementById("sensorOut-" + envKey);
+    const video = document.getElementById("sensorVideo-" + envKey);
+    const canvas = document.getElementById("sensorCanvas-" + envKey);
+    const img = document.getElementById("sensorImg-" + envKey);
+    if (!video.srcObject) return;
+    canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+    img.src = canvas.toDataURL("image/jpeg");
+    img.style.display = "block";
+    await classifySensorImage(img, envTitle, out, envKey === "hospital" ? "hospital" : "friendly");
+}
+async function runSensorUpload(envKey, envTitle, input) {
+    const file = input.files[0];
+    if (!file) return;
+    const img = document.getElementById("sensorImg-" + envKey);
+    const out = document.getElementById("sensorOut-" + envKey);
+    img.src = URL.createObjectURL(file);
+    img.style.display = "block";
+    await classifySensorImage(img, envTitle, out, envKey === "hospital" ? "hospital" : "friendly");
+}
+async function classifySensorImage(imgEl, envTitle, outEl, mood) {
+    const model = await loadAI();
+    const preds = await model.classify(imgEl, 5);
+    const cat = identifyWaste(preds) || "General";
+    const info = wasteInfo[cat];
+    outEl.innerHTML = `<strong>${preds[0].className}</strong> → <span class="bin-badge">${info.bin}</span><br>${info.instructions}`;
+    playSoundEffect("friendly", mood);
+    triggerAnimation(outEl, "win", mood);
+}
+
+const envData = {
+    home: { icon: "🏡", titleKey: "homeTitle", introKey: "homeDesc", speech: "Oh hi! Ready to make your home sparkle?", bg: "linear-gradient(145deg, #dff5e2, #eaf7d8, #fff6d9)", ink: "#3f8159" },
+    office: { icon: "💼", titleKey: "officeTitle", introKey: "officeDesc", speech: "Oh hi! Ready to keep every stream tidy?", bg: "linear-gradient(145deg, #e3ecff, #e9e2ff, #e4f5f3)", ink: "#4b5fa0" },
+    hospital: { icon: "🩺", titleKey: "hospitalTitle", introKey: "hospitalDesc", speech: "Calm, safe segregation at every station.", bg: "linear-gradient(145deg, #dff1fb, #e8f7f4, #fdf0f4)", ink: "#2f7a95" },
+    mall: { icon: "🏙️", titleKey: "mallTitle", introKey: "mallDesc", speech: "Oh hi! Which bin are we using today?", bg: "linear-gradient(145deg, #ffe9dc, #fff2c6, #ffe4ec)", ink: "#b4623f" },
+    other: { icon: "🌍", titleKey: "otherTitle", introKey: "otherDesc", speech: "Oh hi! Exploring farms, dining or travel?", bg: "linear-gradient(145deg, #e4f4ea, #dff1fb, #fff2c6)", ink: "#3a8a78" }
+};
+
+function selectEnvironment(place, skipSpeech) {
+    if (!skipSpeech) stopSpeech();
+    activeEnvKey = place;
+    if (place === "school") {
+        document.querySelectorAll(".main").forEach(section => { section.style.display = "none"; });
+        const mount = document.getElementById("schoolSensorMount");
+        if (mount && !mount.innerHTML.trim()) mount.innerHTML = buildSensorHtml("school", getPack().schoolTitle);
+        document.getElementById("schoolExperience").style.display = "block";
+        document.getElementById("schoolExperience").scrollIntoView({ behavior: "smooth" });
+        return;
+    }
+    if (!envData[place]) return;
+    renderEnvironment(place);
+    document.querySelectorAll(".main").forEach(section => { section.style.display = "none"; });
+    const page = document.getElementById("envExperience");
+    page.style.display = "block";
+    page.scrollIntoView({ behavior: "smooth" });
+}
+
+function renderEnvironment(place) {
+    const env = envData[place];
+    const pack = getPack();
+    const areaPack = pack.envAreas[place] || pack.envAreas.home;
+    const page = document.getElementById("envExperience");
+    page.style.setProperty("--env-bg", env.bg);
+    page.style.setProperty("--env-ink", env.ink);
+    const mood = place === "hospital" ? "hospital" : "friendly";
+    const title = pack[env.titleKey] || place;
+    const intro = pack[env.introKey] || "";
+
+    const areaCards = areaPack.cards.map(a =>
+        `<article class="school-guide-card speakable" onclick="speakElement(this, '${mood}')">
+            <div class="school-guide-icon">${a[0]}</div><h3>${a[1]}</h3>
+            <p><b>${pack.commonWasteLbl}</b> ${a[2]}</p>
+            <p><b>${pack.goodPracticeLbl}</b> ${a[3]}</p>
+        </article>`).join("");
+
+    const binCards = place === "hospital"
+        ? [
+            `<div class="speakable" onclick="speakElement(this, 'hospital')" style="background:#fff3c4">🟡<h3>Yellow Bin</h3><p>Medicines, dressings &amp; hygiene</p></div>`,
+            `<div class="speakable" onclick="speakElement(this, 'hospital')" style="background:#ffdfe0">🔴<h3>Red Bin</h3><p>Contaminated plastics &amp; gloves</p></div>`,
+            `<div class="speakable" onclick="speakElement(this, 'hospital')" style="background:#f1f3f5">⚪<h3>White Bin</h3><p>Sharps container</p></div>`,
+            `<div class="speakable" onclick="speakElement(this, 'hospital')" style="background:#dcecfb">🔵<h3>Blue Bin</h3><p>Glass vials &amp; ampoules</p></div>`
+          ].join("")
+        : [
+            `<div class="speakable" onclick="speakElement(this, '${mood}')" style="background:#e4f3dc">🟢<h3>${pack.wetBin}</h3><p>${pack.wetNote}</p></div>`,
+            `<div class="speakable" onclick="speakElement(this, '${mood}')" style="background:#e2effb">🔵<h3>${pack.dryBin}</h3><p>${pack.dryNote}</p></div>`,
+            `<div class="speakable" onclick="speakElement(this, '${mood}')" style="background:#ffe4da">🧥<h3>${pack.textileBin}</h3><p>${pack.textileNote}</p></div>`,
+            `<div class="speakable" onclick="speakElement(this, '${mood}')" style="background:#f9e2e8">🔴<h3>${pack.rejectBin}</h3><p>${pack.rejectNote}</p></div>`
+          ].join("");
+
+    const tipItems = areaPack.tips.map(t => `<li class="speakable" onclick="speakElement(this, '${mood}')">${t}</li>`).join("");
+
+    page.innerHTML = `
+        <div class="env-hero">
+            <div class="env-icon">${env.icon}</div>
+            <div class="env-speech" onclick="speakText('${env.speech.replace(/'/g, "\\'")}', '${mood}')">${env.speech}</div>
+            <h1 class="speakable" onclick="speakElement(this, '${mood}')">${title}</h1>
+            <p class="speakable" onclick="speakElement(this, '${mood}')">${intro}</p>
+            <button type="button" onclick="showMainPage('home')">${pack.backHomeBtn}</button>
+        </div>
+        <h2>${areaPack.heading}</h2>
+        <div class="school-guide-grid">${areaCards}</div>
+        <h2>${pack.knowBinsTitle}</h2>
+        <div class="env-bins">${binCards}</div>
+        <p><small>${areaPack.note}</small></p>
+        ${buildSensorHtml(place, title)}
+        <div class="env-ask-box">
+            <h2>${pack.askBuddyTitle}</h2>
+            <p>${pack.askBuddyDesc}</p>
+            <div class="env-ask-row">
+                <input type="text" id="envQuestionInput" placeholder="kitchen..." oninput="handleInputChange(this.value)" onkeydown="if(event.key==='Enter'){submitEnvQuestion('${place}');}">
+                <button type="button" onclick="submitEnvQuestion('${place}')">${pack.askSortexBtn}</button>
+                <button type="button" id="envMicBtn" onclick="startVoiceInput('envQuestionInput', 'envMicBtn', 'envAskOutput', '${place}', '${title.replace(/'/g, "\\'")}', '${mood}')">${pack.speakBtn}</button>
+                <button type="button" onclick="speakTextFromEl('envAskOutput', '${mood}', 'envQuestionInput')">${pack.readAloudBtn}</button>
+            </div>
+            <div class="env-ask-output" id="envAskOutput">${answerUserWasteQuestion("", place, title, mood)}</div>
+        </div>
+        <div class="school-tip-box">
+            <h2>${areaPack.tipsHeading}</h2>
+            <ul>${tipItems}</ul>
+        </div>`;
+}
+
+function submitEnvQuestion(place) {
+    stopSpeech();
+    const input = document.getElementById("envQuestionInput");
+    const out = document.getElementById("envAskOutput");
+    const pack = getPack();
+    const mood = place === "hospital" ? "hospital" : "friendly";
+    out.innerHTML = answerUserWasteQuestion(input.value, place, pack[envData[place].titleKey] || place, mood);
+    triggerAnimation(out, "win", mood);
+}
+
+const endlessItems = [
+    { item: "a banana peel", answer: "wet", reason: "Fruit peels are wet waste." },
+    { item: "a wooden pencil", answer: "dry", reason: "Pencils are dry school items." },
+    { item: "cloth shedding", answer: "textile", reason: "Cloth shedding belongs in textile waste." },
+    { item: "a torn tissue", answer: "reject", reason: "Soiled tissues go in reject waste." }
+];
+let schoolQuestionCount = 0, schoolScore = 0, schoolStopped = false, currentEndlessQ = null;
+
+function generateNextSchoolQuestion() {
+    const base = endlessItems[Math.floor(Math.random() * endlessItems.length)];
+    currentEndlessQ = base;
+    schoolQuestionCount++;
+    document.getElementById("schoolQuestion").textContent = `${schoolQuestionCount}. ${base.item}`;
+    document.getElementById("schoolScore").textContent = `⭐ #${schoolQuestionCount} • ${schoolScore}`;
+    document.querySelectorAll(".school-answer-buttons button").forEach(b => b.disabled = false);
+    document.getElementById("schoolFeedback").textContent = "";
+}
+function startSchoolGame() { schoolStopped = false; generateNextSchoolQuestion(); speakText(getPack().schoolSpeech, "kid"); }
+function nextSchoolQuestion() {
+    if (schoolStopped) return;
+    generateNextSchoolQuestion();
+}
+function checkSchoolAnswer(answer) {
+    if (schoolStopped || !currentEndlessQ) return;
+    const feedback = document.getElementById("schoolFeedback");
+    const pack = getPack();
+    if (answer === currentEndlessQ.answer) {
+        schoolScore++;
+        feedback.textContent = "🎉 " + pack.winPrefix + " " + currentEndlessQ.reason;
+        playSoundEffect("win", "kid");
+    } else {
+        feedback.textContent = pack.wrongPrefix + " " + currentEndlessQ.reason;
+        playSoundEffect("buzz", "kid");
+    }
+    speakText(feedback.textContent, "kid");
+    document.getElementById("schoolScore").textContent = `⭐ #${schoolQuestionCount} • ${schoolScore}`;
+    document.querySelectorAll(".school-answer-buttons button").forEach(b => b.disabled = true);
+}
+function stopSchoolGame() {
+    schoolStopped = true;
+    document.getElementById("schoolFeedback").textContent = `Challenge stopped! Final score: ${schoolScore}`;
+    document.querySelectorAll(".school-answer-buttons button").forEach(b => b.disabled = true);
+}
+function restartSchoolGame() {
+    schoolQuestionCount = 0;
+    schoolScore = 0;
+    schoolStopped = false;
+    generateNextSchoolQuestion();
+}
+
+renderStaticLocalizedSections();
+generateNextSchoolQuestion();
+
+const video = document.getElementById("camera");
+const canvas = document.getElementById("snapshot");
+document.getElementById("startCamera").addEventListener("click", async () => {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    video.srcObject = stream;
+    await video.play();
+});
+document.getElementById("scanBtn").addEventListener("click", async () => {
+    if (!video.srcObject) return;
+    canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+    const captured = document.getElementById("capturedImage");
+    captured.src = canvas.toDataURL("image/jpeg");
+    captured.style.display = "block";
+    const model = await loadAI();
+    const preds = await model.classify(captured, 5);
+    renderAnalysisFromPredictions(preds, {
+        resultBox: document.getElementById("result"),
+        objectName: document.getElementById("objectName"),
+        wasteCategory: document.getElementById("wasteCategory"),
+        binName: document.getElementById("binName"),
+        instructions: document.getElementById("instructions"),
+        lifecycleInfo: document.getElementById("lifecycleInfo"),
+        modelScore: document.getElementById("modelScore")
+    });
+});
+</script>
+<script>
+(function () {
+
+    const game = document.getElementById("ecoDragGame");
+    if (!game) return;
+
+    let activeItem = null;
+    let startX = 0;
+    let startY = 0;
+    let moved = false;
+
+    const feedback = document.getElementById("ecoDragFeedback");
+
+    game.querySelectorAll(".eco-drag-item").forEach(item => {
+
+        item.addEventListener("pointerdown", function(e) {
+
+            if (item.parentElement.classList.contains("eco-dropped-items")) return;
+
+            activeItem = item;
+            moved = false;
+
+            startX = e.clientX;
+            startY = e.clientY;
+
+            item.setPointerCapture(e.pointerId);
+            item.classList.add("dragging");
+
+            e.preventDefault();
+        });
+
+        item.addEventListener("pointermove", function(e) {
+
+            if (activeItem !== item) return;
+
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+
+            if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+                moved = true;
+            }
+
+            item.style.transform =
+                `translate(${dx}px, ${dy}px) scale(1.08)`;
+
+            game.querySelectorAll(".eco-drop-bin").forEach(bin => {
+
+                const rect = bin.getBoundingClientRect();
+
+                const inside =
+                    e.clientX >= rect.left &&
+                    e.clientX <= rect.right &&
+                    e.clientY >= rect.top &&
+                    e.clientY <= rect.bottom;
+
+                bin.classList.toggle("drag-over", inside);
+
+            });
+
+        });
+
+        item.addEventListener("pointerup", function(e) {
+
+            if (activeItem !== item) return;
+
+            let targetBin = null;
+
+            game.querySelectorAll(".eco-drop-bin").forEach(bin => {
+
+                const rect = bin.getBoundingClientRect();
+
+                if (
+                    e.clientX >= rect.left &&
+                    e.clientX <= rect.right &&
+                    e.clientY >= rect.top &&
+                    e.clientY <= rect.bottom
+                ) {
+                    targetBin = bin;
+                }
+
+                bin.classList.remove("drag-over");
+
+            });
+
+            item.classList.remove("dragging");
+            item.style.transform = "";
+
+            if (moved && targetBin) {
+
+                if (item.dataset.bin === targetBin.dataset.drop) {
+
+                    targetBin.querySelector(".eco-dropped-items")
+                        .appendChild(item);
+
+                    feedback.textContent = "🎉 Amazing! That's the correct bin!";
+
+                } else {
+
+                    feedback.textContent =
+                        "🌱 Oops! Try another bin. You can do it!";
+
+                }
+
+            } else if (moved) {
+
+                feedback.textContent = "Try dropping your item into a bin!";
+
+            }
+
+            activeItem = null;
+
+        });
+
+        item.addEventListener("pointercancel", function() {
+
+            item.classList.remove("dragging");
+            item.style.transform = "";
+            activeItem = null;
+
+            game.querySelectorAll(".eco-drop-bin")
+                .forEach(bin => bin.classList.remove("drag-over"));
+
+        });
+
+    });
+
+})();
+
+
+function resetEcoDragGame() {
+
+    const game = document.getElementById("ecoDragGame");
+
+    const items = game.querySelectorAll(".eco-drag-item");
+
+    const tray = document.getElementById("ecoDragItems");
+
+    items.forEach(item => {
+        item.style.transform = "";
+        item.classList.remove("dragging");
+        tray.appendChild(item);
+    });
+
+    game.querySelectorAll(".eco-dropped-items").forEach(bin => {
+        bin.innerHTML = "";
+    });
+
+    document.getElementById("ecoDragFeedback").textContent =
+        "🌱 Let's become Eco Champs!";
+
+}
+</script>
+
+
+<script>
+/* Site-wide display preferences. Dark mode and high contrast can be enabled together;
+   high contrast takes visual priority while both toggles remain active. */
+(function () {
+  let siteZoom = 100;
+  window.toggleSiteDisplay = function (mode) {
+    const darkButton = document.getElementById('siteDarkToggle');
+    const contrastButton = document.getElementById('siteContrastToggle');
+    if (mode === 'dark') document.body.classList.toggle('site-dark-mode');
+    if (mode === 'contrast') document.body.classList.toggle('site-high-contrast');
+    const darkOn = document.body.classList.contains('site-dark-mode');
+    const contrastOn = document.body.classList.contains('site-high-contrast');
+    darkButton.setAttribute('aria-pressed', String(darkOn));
+    contrastButton.setAttribute('aria-pressed', String(contrastOn));
+    darkButton.textContent = darkOn ? '☀️ Light mode' : '🌙 Dark mode';
+    contrastButton.textContent = contrastOn ? '◐ Normal contrast' : '◐ High contrast';
+  };
+  function applySiteZoom() {
+    document.documentElement.style.zoom = (siteZoom / 100).toString();
+    document.getElementById('siteZoomLevel').textContent = siteZoom + '%';
+  }
+  window.changeSiteZoom = function (amount) {
+    siteZoom = Math.max(80, Math.min(180, siteZoom + amount));
+    applySiteZoom();
+  };
+  window.resetSiteZoom = function () { siteZoom = 100; applySiteZoom(); };
+})();
+</script>
+
+<script id="hearing-accessibility-controller">
+(function(){
+  let captionsEnabled = true;
+  let visualAlertsEnabled = true;
+  const panel = document.getElementById('accessibilityLiveCaptions');
+  const captionText = document.getElementById('captionText');
+  const announcer = document.getElementById('accessibilityAnnouncements');
+  window.updateAccessibilityCaption = function(message){
+    if(!message) return;
+    const clean = String(message).replace(/\s+/g,' ').trim();
+    if(captionText) captionText.textContent = clean;
+    if(announcer) announcer.textContent = clean;
+    if(panel && captionsEnabled) panel.hidden = false;
+  };
+  window.toggleLiveCaptions = function(){
+    captionsEnabled = !captionsEnabled;
+    if(panel) panel.hidden = !captionsEnabled;
+    const b=document.getElementById('captionToggle');
+    if(b){b.setAttribute('aria-pressed',String(captionsEnabled));b.textContent=captionsEnabled?'💬 Captions: On':'💬 Captions: Off';}
+  };
+  window.toggleVisualAlerts = function(){
+    visualAlertsEnabled = !visualAlertsEnabled;
+    const b=document.getElementById('visualAlertToggle');
+    if(b){b.setAttribute('aria-pressed',String(visualAlertsEnabled));b.textContent=visualAlertsEnabled?'🔔 Visual alerts: On':'🔔 Visual alerts: Off';}
+    if(announcer) announcer.textContent=visualAlertsEnabled?'Visual alerts enabled.':'Visual alerts disabled.';
+  };
+  function announceResult(el){
+    if(!el) return;
+    const msg=(el.innerText||el.textContent||'').replace(/\s+/g,' ').trim();
+    if(!msg) return;
+    if(announcer) announcer.textContent=msg;
+    if(captionsEnabled && panel && /cameraResult|objectName|wasteCategory|binName|instructions|schoolAskOutput/.test(el.id)){
+      if(captionText) captionText.textContent=msg;
+      panel.hidden=false;
+    }
+    if(visualAlertsEnabled){
+      el.classList.remove('access-visual-pulse'); void el.offsetWidth; el.classList.add('access-visual-pulse');
+      window.setTimeout(()=>el.classList.remove('access-visual-pulse'),1500);
+    }
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    ['cameraResult','objectName','wasteCategory','binName','instructions','schoolAskOutput','status'].forEach(function(id){
+      const el=document.getElementById(id); if(!el) return;
+      const observer=new MutationObserver(()=>announceResult(el));
+      observer.observe(el,{childList:true,subtree:true,characterData:true});
+    });
+    // Give controls accessible names when the visible placeholder is their only label.
+    document.querySelectorAll('input:not([aria-label]),textarea:not([aria-label])').forEach(function(el){
+      const label=el.getAttribute('placeholder'); if(label) el.setAttribute('aria-label',label);
+    });
+    document.querySelectorAll('video:not([aria-label])').forEach(function(el){el.setAttribute('aria-label','Live camera preview for waste scanning');});
+  });
+})();
+</script>
+</body>
+</html>
